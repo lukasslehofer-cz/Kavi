@@ -194,16 +194,23 @@
 </div>
 
 @if(config('services.recaptcha.site_key'))
-<script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+<script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}&hl={{ app()->getLocale() }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('register-form');
     if (form) {
         form.addEventListener('submit', function(e) {
             e.preventDefault();
+            // Bez načteného reCAPTCHA (blokátor, výpadek) se odešle bez tokenu a server vrátí srozumitelnou chybu
+            if (typeof grecaptcha === 'undefined') {
+                form.submit();
+                return;
+            }
             grecaptcha.ready(function() {
                 grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', {action: 'register'}).then(function(token) {
                     document.getElementById('recaptcha_token').value = token;
+                    form.submit();
+                }, function() {
                     form.submit();
                 });
             });

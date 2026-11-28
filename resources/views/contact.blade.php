@@ -252,7 +252,7 @@
 </style>
 
 @if(config('services.recaptcha.site_key'))
-<script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}"></script>
+<script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}&hl={{ app()->getLocale() }}"></script>
 @endif
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -309,11 +309,16 @@ document.addEventListener('DOMContentLoaded', function() {
             };
 
             @if(config('services.recaptcha.site_key'))
+            // Bez načteného reCAPTCHA (blokátor, výpadek) se odešle bez tokenu a server vrátí srozumitelnou chybu
+            if (typeof grecaptcha === 'undefined') {
+                submitForm();
+                return;
+            }
             grecaptcha.ready(function() {
                 grecaptcha.execute('{{ config('services.recaptcha.site_key') }}', {action: 'contact'}).then(function(token) {
                     document.getElementById('recaptcha_token').value = token;
                     submitForm();
-                });
+                }, submitForm);
             });
             @else
             submitForm();

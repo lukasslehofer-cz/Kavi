@@ -4,11 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\RecaptchaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 class RegisterController extends Controller
 {
@@ -22,33 +21,10 @@ class RegisterController extends Controller
         return view('auth.register');
     }
 
-    public function register(Request $request)
+    public function register(Request $request, RecaptchaService $recaptcha)
     {
-        // Validate reCAPTCHA if configured
-        if (config('services.recaptcha.secret_key')) {
-            $recaptchaToken = $request->input('recaptcha_token');
-            
-            if (!$recaptchaToken) {
-                return back()->withErrors(['recaptcha' => 'Ověření reCAPTCHA selhalo. Zkuste to prosím znovu.'])->withInput();
-            }
-            
-            $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => config('services.recaptcha.secret_key'),
-                'response' => $recaptchaToken,
-                'remoteip' => $request->ip(),
-            ]);
-            
-            $recaptchaData = $response->json();
-            
-            if (!$recaptchaData['success'] || $recaptchaData['score'] < config('services.recaptcha.min_score', 0.5)) {
-                Log::warning('reCAPTCHA failed for registration', [
-                    'ip' => $request->ip(),
-                    'email' => $request->input('email'),
-                    'score' => $recaptchaData['score'] ?? null,
-                    'action' => $recaptchaData['action'] ?? null,
-                ]);
-                return back()->withErrors(['recaptcha' => 'Ověření reCAPTCHA selhalo. Zkuste to prosím znovu.'])->withInput();
-            }
+        if (! $recaptcha->passes($request, 'register', ['email' => $request->input('email')])) {
+            return back()->withErrors(['recaptcha' => __('messages.recaptcha_failed')])->withInput();
         }
 
         $validated = $request->validate([

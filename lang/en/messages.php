@@ -99,5 +99,7 @@ return [
     'weight' => 'Weight',
     'roast_date' => 'Roast Date',
 
+    'recaptcha_failed' => 'We could not verify that you are not a robot. Please try again.',
+
 ];
 

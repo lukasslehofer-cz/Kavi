@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\RecaptchaService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -12,39 +12,13 @@ class ContactController extends Controller
     /**
      * Send contact form message
      */
-    public function send(Request $request)
+    public function send(Request $request, RecaptchaService $recaptcha)
     {
-        // Validate reCAPTCHA if configured
-        if (config('services.recaptcha.secret_key')) {
-            $recaptchaToken = $request->input('recaptcha_token');
-            
-            if (!$recaptchaToken) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Ověření reCAPTCHA selhalo. Zkuste to prosím znovu.',
-                ], 422);
-            }
-            
-            $response = Http::asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
-                'secret' => config('services.recaptcha.secret_key'),
-                'response' => $recaptchaToken,
-                'remoteip' => $request->ip(),
-            ]);
-            
-            $recaptchaData = $response->json();
-            
-            if (!$recaptchaData['success'] || $recaptchaData['score'] < config('services.recaptcha.min_score', 0.5)) {
-                Log::warning('reCAPTCHA failed for contact form', [
-                    'ip' => $request->ip(),
-                    'email' => $request->input('email'),
-                    'score' => $recaptchaData['score'] ?? null,
-                    'action' => $recaptchaData['action'] ?? null,
-                ]);
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Ověření reCAPTCHA selhalo. Zkuste to prosím znovu.',
-                ], 422);
-            }
+        if (! $recaptcha->passes($request, 'contact', ['email' => $request->input('email')])) {
+            return response()->json([
+                'success' => false,
+                'message' => __('messages.recaptcha_failed'),
+            ], 422);
         }
 
         $validated = $request->validate([

@@ -99,4 +99,6 @@ return [
     'weight' => 'Hmotnost',
     'roast_date' => 'Datum pražení',
 
+    'recaptcha_failed' => 'Ověření proti robotům se nepovedlo. Zkuste to prosím znovu.',
+
 ];
