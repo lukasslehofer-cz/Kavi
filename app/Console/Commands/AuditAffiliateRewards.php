@@ -18,7 +18,9 @@ class AuditAffiliateRewards extends Command
     {
         $onlyNumber = $this->option('subscription');
 
+        // Jednorázový box affiliate odměnu nezakládá (rozhodnutí 12/2026), chybějící odměna u něj není chyba
         $subscriptions = Subscription::whereNotNull('coupon_id')
+            ->where('frequency_months', '>', 0)
             ->when($onlyNumber, fn ($q) => $q->where('subscription_number', $onlyNumber))
             ->with('coupon')
             ->get();
@@ -145,8 +147,8 @@ class AuditAffiliateRewards extends Command
 
         $this->newLine();
         $this->warn('Chybějící odměny ('.count($rows).')');
-        $this->line('Zaplacené platby předplatného, ke kterým neexistuje odměna. Typicky ruční úhrada faktury,');
-        $this->line('jednorázový box nebo předplatné se 100% slevou. Doplníš přes affiliate:backfill-subscription-rewards.');
+        $this->line('Zaplacené platby předplatného, ke kterým neexistuje odměna. Typicky ruční úhrada faktury');
+        $this->line('nebo předplatné se 100% slevou. Doplníš přes affiliate:backfill-subscription-rewards.');
         $this->table(['Předplatné', 'Platba #', 'Zaplaceno', 'Kód', 'Typ odměny', 'Očekávaná částka'], $rows);
     }
 

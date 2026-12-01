@@ -274,9 +274,11 @@ class AffiliateService
             ->distinct('order_id')
             ->count('order_id');
 
+        // Každé předplatné s odměnou je jedna konverze. Ne jen ta s odměnou č. 1 –
+        // předplatná migrovaná ze starého webu první odměnu nemají (KVS-2025-035).
         $subscriptionConversions = AffiliateReward::where('affiliate_partner_id', $partner->id)
             ->where('reward_type', 'subscription')
-            ->where('subscription_payment_number', 1) // Pouze první platby
+            ->counted()
             ->distinct('subscription_id')
             ->count('subscription_id');
 
@@ -311,7 +313,7 @@ class AffiliateService
             'conversion_rate' => $totalClicks > 0 ? round($totalConversions / $totalClicks * 100, 1) : null,
             'this_month_earned' => $thisMonthEarned,
             'active_subscriptions_count' => $active->count(),
-            'estimated_monthly_income' => (float) $active->sum('current_rate'),
+            'estimated_monthly_income' => (float) $active->sum('monthly_rate'),
             'payout_threshold' => $threshold['amount'],
             'payout_currency' => $threshold['currency'],
             // false = hranice je nastavená na 0, tedy se neřeší (blok se nezobrazuje)
@@ -368,10 +370,27 @@ class AffiliateService
     }
 
     /**
+     * Stav doporučeného předplatného z pohledu partnera
+     *
+     * running = běží (vč. čekající platby), paused = pozastavené, ended = zrušené
+     * nebo dokončené (jednorázový box po odeslání, dárek po posledním boxu).
+     */
+    public static function subscriptionState(Subscription $subscription): string
+    {
+        return match ($subscription->status) {
+            'cancelled', 'completed', 'ended' => 'ended',
+            'paused' => 'paused',
+            default => 'running',
+        };
+    }
+
+    /**
      * Přehled předplatných, která partnerovi vydělávají
      *
      * Neobsahuje žádné osobní údaje zákazníka – jen číslo předplatného.
      * Admin si jméno dohledá přes detail předplatného.
+     *
+     * Řazení: běžící (nejnovější nahoře), pozastavená, skončená (naposledy skončená nahoře).
      */
     public function getPartnerSubscriptions(User $partner): Collection
     {
@@ -379,7 +398,7 @@ class AffiliateService
             ->where('reward_type', 'subscription')
             ->counted()
             ->whereNotNull('subscription_id')
-            ->selectRaw('subscription_id, coupon_id, COUNT(*) as rewarded_payments, SUM(reward_amount) as total_earned, MAX(subscription_payment_number) as last_payment_number, MIN(created_at) as first_reward_at, MAX(created_at) as last_reward_at, MAX(currency) as currency')
+            ->selectRaw("subscription_id, coupon_id, COUNT(*) as rewarded_payments, SUM(CASE WHEN reward_tier = 'followup' THEN 1 ELSE 0 END) as followup_payments, SUM(reward_amount) as total_earned, MAX(subscription_payment_number) as last_payment_number, MIN(created_at) as first_reward_at, MAX(created_at) as last_reward_at, MAX(currency) as currency")
             ->groupBy('subscription_id', 'coupon_id')
             ->get();
 
@@ -406,40 +425,67 @@ class AffiliateService
             $currency = $row->currency ?: ($subscription->currency ?? 'CZK');
             $nextPaymentNumber = ((int) $row->last_payment_number) + 1;
 
-            $isActive = ! in_array($subscription->status, ['cancelled', 'ended'], true);
-            $nextTier = $isActive ? $coupon->affiliateSubscriptionTierFor($nextPaymentNumber) : null;
-            $nextRate = $isActive ? $coupon->calculateAffiliateSubscriptionReward($nextPaymentNumber, $currency) : 0.0;
+            $state = self::subscriptionState($subscription);
+            $frequency = (int) $subscription->frequency_months;
+
+            // Další platba přijde jen u neskončeného opakovaného předplatného
+            // (jednorázový box ani dárek se neobnovují)
+            $renews = $state !== 'ended' && $frequency > 0 && ! $subscription->isGift();
+
+            $nextTier = $renews ? $coupon->affiliateSubscriptionTierFor($nextPaymentNumber) : null;
+            $nextRate = $nextTier ? $coupon->calculateAffiliateSubscriptionReward($nextPaymentNumber, $currency) : 0.0;
 
             $limit = $coupon->affiliate_reward_subscription_months;
             $remainingInitial = $limit !== null
                 ? max(0, $limit - (int) $row->last_payment_number)
                 : null;
 
+            $endedAt = $state === 'ended'
+                ? ($subscription->ends_at ?? $subscription->last_shipment_date ?? $subscription->updated_at)
+                : null;
+
             return (object) [
                 'subscription_id' => $subscription->id,
                 'subscription_number' => $subscription->subscription_number,
                 'status' => $subscription->status,
-                'is_active' => $isActive,
+                'state' => $state,
+                // Do počtu aktivních a odhadu výdělku jen běžící – pozastavená teď nic nevydělávají
+                'is_active' => $state === 'running',
+                'frequency_months' => $frequency,
                 'currency' => $currency,
                 'started_at' => $subscription->starts_at ?? $subscription->created_at,
+                'ended_at' => $endedAt,
+                'paused_until' => $state === 'paused' ? $subscription->paused_until_date : null,
                 'coupon_code' => $coupon->code,
                 'coupon' => $coupon,
                 'rewarded_payments' => (int) $row->rewarded_payments,
+                'followup_payments' => (int) $row->followup_payments,
                 'last_payment_number' => (int) $row->last_payment_number,
                 'total_earned' => (float) $row->total_earned,
                 'first_reward_at' => $row->first_reward_at,
                 'last_reward_at' => $row->last_reward_at,
                 'current_tier' => $nextTier,
                 'current_rate' => (float) $nextRate,
+                // Průměr na měsíc: předplatné po 2 měsících vydělá za měsíc polovinu
+                'monthly_rate' => $state === 'running' && $nextTier ? (float) $nextRate / max(1, $frequency) : 0.0,
                 'remaining_initial' => $remainingInitial,
                 'is_unlimited' => $limit === null,
                 'has_followup' => $coupon->hasAffiliateSubscriptionFollowupReward(),
                 'followup_rate' => (float) $coupon->getAffiliateSubscriptionFollowupRewardValue($currency),
-                'next_reward_date' => $isActive && $nextTier ? $subscription->next_billing_date : null,
+                'next_reward_date' => $state === 'running' && $nextTier ? $subscription->next_billing_date : null,
                 'reward_scheme' => $coupon->getAffiliateSubscriptionRewardDescription($currency),
             ];
-        })->filter()->sortByDesc('total_earned')->values();
+        })->filter()->sortBy([
+            fn ($a, $b) => self::STATE_ORDER[$a->state] <=> self::STATE_ORDER[$b->state],
+            // Běžící a pozastavená podle začátku, skončená podle konce – nejnovější nahoře
+            fn ($a, $b) => ($b->ended_at ?? $b->started_at)?->getTimestamp() <=> ($a->ended_at ?? $a->started_at)?->getTimestamp(),
+        ])->values();
     }
+
+    /**
+     * Pořadí skupin ve výpisu předplatných
+     */
+    private const STATE_ORDER = ['running' => 0, 'paused' => 1, 'ended' => 2];
 
     /**
      * Výkon jednotlivých affiliate kódů partnera
@@ -455,7 +501,7 @@ class AffiliateService
         $rewardStats = AffiliateReward::where('affiliate_partner_id', $partner->id)
             ->counted()
             ->whereIn('coupon_id', $coupons->pluck('id'))
-            ->selectRaw("coupon_id, SUM(reward_amount) as earned, COUNT(*) as rewards_count, COUNT(DISTINCT order_id) as order_conversions, COUNT(DISTINCT CASE WHEN subscription_payment_number = 1 THEN subscription_id END) as subscription_conversions")
+            ->selectRaw("coupon_id, SUM(reward_amount) as earned, COUNT(*) as rewards_count, COUNT(DISTINCT order_id) as order_conversions, COUNT(DISTINCT subscription_id) as subscription_conversions")
             ->groupBy('coupon_id')
             ->get()
             ->keyBy('coupon_id');

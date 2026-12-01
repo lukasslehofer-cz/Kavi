@@ -56,7 +56,8 @@ class BackfillAffiliateSubscriptionRewards extends Command
             $this->line('Pořadová čísla plateb se počítají z celé historie, filtr omezuje jen vytváření odměn.');
         }
 
-        $query = Subscription::whereNotNull('coupon_id')->with('coupon');
+        // Jednorázový box affiliate odměnu nezakládá (rozhodnutí 12/2026)
+        $query = Subscription::whereNotNull('coupon_id')->where('frequency_months', '>', 0)->with('coupon');
         if ($onlyNumber) {
             $query->where('subscription_number', $onlyNumber);
         }

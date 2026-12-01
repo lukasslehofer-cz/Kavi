@@ -162,7 +162,7 @@ class SendAffiliateMonthlySummary extends Command
             'threshold_enabled' => $balance['enabled'],
             'threshold_reached' => $balance['reached'],
             'active_subscriptions' => $activeSubscriptions->count(),
-            'estimated_monthly_income' => (float) $activeSubscriptions->sum('current_rate'),
+            'estimated_monthly_income' => (float) $activeSubscriptions->sum('monthly_rate'),
         ];
     }
 }
