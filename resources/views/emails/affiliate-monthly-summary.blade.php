@@ -51,6 +51,31 @@
     </div>
     @endif
 
+    @if(($summary['fixed_reward'] ?? 0) > 0)
+    {{-- Partner s fixní odměnou podle smlouvy fakturuje každý měsíc: fixní částku + odměny za prodej --}}
+    <div style="margin: 32px 0; padding-top: 24px; border-top: 2px solid #CA4136;">
+        <div style="font-size: 11px; font-weight: 400; color: #76716C; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.15em;">
+            {{ __('emails.affiliate_monthly_summary.invoice_heading', [], $locale) }}
+        </div>
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+            <tr>
+                <td style="padding: 8px 0; font-size: 14px; color: #76716C;">{{ __('emails.affiliate_monthly_summary.fixed_reward', [], $locale) }}:</td>
+                <td style="padding: 8px 0; font-size: 16px; color: #1c1c1c; text-align: right;">{{ $fmt($summary['fixed_reward']) }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 8px 0; font-size: 14px; color: #76716C;">{{ __('emails.affiliate_monthly_summary.sales_rewards', [], $locale) }}:</td>
+                <td style="padding: 8px 0; font-size: 16px; color: #1c1c1c; text-align: right;">{{ $fmt($summary['payable_amount']) }}</td>
+            </tr>
+            <tr>
+                <td style="padding: 12px 0 8px 0; font-size: 14px; color: #1c1c1c; border-top: 1px solid #d5d7ca;">{{ __('emails.affiliate_monthly_summary.invoice_total', [], $locale) }}:</td>
+                <td style="padding: 12px 0 8px 0; font-size: 20px; color: #1c1c1c; text-align: right; border-top: 1px solid #d5d7ca;">{{ $fmt($summary['invoice_total'] ?? ($summary['fixed_reward'] + $summary['payable_amount'])) }}</td>
+            </tr>
+        </table>
+        <p style="font-size: 14px; color: #5a5a5a; line-height: 1.7; margin: 16px 0 0 0;">
+            {{ __('emails.affiliate_monthly_summary.invoice_note', ['email' => $contactEmail], $locale) }}
+        </p>
+    </div>
+    @else
     <!-- Zůstatek -->
     <div style="margin: 32px 0; padding-top: 24px; border-top: 2px solid #CA4136;">
         <div style="font-size: 11px; font-weight: 400; color: #76716C; margin: 0 0 16px 0; text-transform: uppercase; letter-spacing: 0.15em;">
@@ -72,6 +97,7 @@
         </p>
         @endif
     </div>
+    @endif
 
     <!-- CTA Button -->
     <div style="text-align: center; margin: 40px 0;">

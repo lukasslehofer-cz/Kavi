@@ -792,6 +792,11 @@ return [
         'payable' => 'Na výplatu',
         'threshold_reached' => 'Dosiahli ste fakturačnú hranicu, takže si môžete odmeny vyfakturovať.',
         'threshold_remaining' => 'Do fakturačnej hranice vám zostáva :amount.',
+        'invoice_heading' => 'Na fakturáciu',
+        'fixed_reward' => 'Fixná odmena za mesiac',
+        'sales_rewards' => 'Odmeny za predaj',
+        'invoice_total' => 'Spolu',
+        'invoice_note' => 'Faktúru na celkovú sumu nám pošlite na :email.',
         'months' => [
             1 => 'Január',
             2 => 'Február',

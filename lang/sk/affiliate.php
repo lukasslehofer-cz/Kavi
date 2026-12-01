@@ -121,7 +121,11 @@ return [
     'payout_progress_text' => ':amount z :threshold',
     'payout_reached' => 'Dosiahli ste fakturačnú hranicu. Pošlite nám faktúru na :email a odmeny vám vyplatíme.',
     'payout_remaining' => 'Do fakturačnej hranice vám zostáva :amount.',
-    'payout_threshold_saved' => 'Fakturačná hranica bola uložená.',
+    'partner_settings_saved' => 'Nastavenie partnera bolo uložené.',
+
+    // Fixná odmena podľa zmluvy
+    'fixed_monthly_reward' => 'Fixná mesačná odmena',
+    'fixed_monthly_reward_help' => 'Pevná suma podľa zmluvy, ktorú partner fakturuje každý mesiac. V mesačnom súhrne sa pripočíta k odmenám za predaj. Prázdne alebo 0 = partner fixnú odmenu nemá.',
 
     // Vývoj v čase
     'monthly_development' => 'Vývoj po mesiacoch',

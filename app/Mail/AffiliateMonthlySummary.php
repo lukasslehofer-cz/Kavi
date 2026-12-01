@@ -17,7 +17,8 @@ class AffiliateMonthlySummary extends LocalizedMailable
     /**
      * @var array{earned: float, rewards_count: int, new_conversions: int, clicks: int, currency: string,
      *             payable_amount: float, threshold: float, threshold_reached: bool,
-     *             active_subscriptions: int, estimated_monthly_income: float}
+     *             active_subscriptions: int, estimated_monthly_income: float,
+     *             fixed_reward?: float, invoice_total?: float}
      */
     public array $summary;
 

@@ -82,7 +82,7 @@ class AffiliatePartnerController extends Controller
     }
 
     /**
-     * Uloží fakturační hranici partnera
+     * Uloží nastavení partnera – fakturační hranici a fixní měsíční odměnu
      */
     public function updateSettings(Request $request, User $user)
     {
@@ -90,10 +90,15 @@ class AffiliatePartnerController extends Controller
 
         $validated = $request->validate([
             'affiliate_payout_threshold' => 'nullable|numeric|min:0',
+            'affiliate_fixed_monthly_reward' => 'nullable|numeric|min:0',
         ]);
 
         $user->forceFill([
             'affiliate_payout_threshold' => $validated['affiliate_payout_threshold'] ?? null,
+            // 0 i prázdné pole = partner fixní odměnu nemá
+            'affiliate_fixed_monthly_reward' => ($validated['affiliate_fixed_monthly_reward'] ?? 0) > 0
+                ? $validated['affiliate_fixed_monthly_reward']
+                : null,
         ])->save();
 
         // Nová hranice může znamenat, že partner na ni už (ne)dosáhl
@@ -101,7 +106,7 @@ class AffiliatePartnerController extends Controller
         $this->affiliateService->maybeNotifyPayoutThreshold($user);
 
         return redirect()->back()
-            ->with('success', __('affiliate.payout_threshold_saved'));
+            ->with('success', __('affiliate.partner_settings_saved'));
     }
 
     /**

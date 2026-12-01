@@ -60,6 +60,7 @@ class User extends Authenticatable
         'is_affiliate_partner' => 'boolean',
         'affiliate_activated_at' => 'datetime',
         'affiliate_payout_threshold' => 'decimal:2',
+        'affiliate_fixed_monthly_reward' => 'decimal:2',
         'affiliate_threshold_notified_at' => 'datetime',
         'deleted_at' => 'datetime',
         'anonymized_at' => 'datetime',

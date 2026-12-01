@@ -792,6 +792,11 @@ return [
         'payable' => 'K výplatě',
         'threshold_reached' => 'Dosáhli jste fakturační hranice, takže si můžete odměny vyfakturovat.',
         'threshold_remaining' => 'Do fakturační hranice vám zbývá :amount.',
+        'invoice_heading' => 'K fakturaci',
+        'fixed_reward' => 'Fixní odměna za měsíc',
+        'sales_rewards' => 'Odměny za prodej',
+        'invoice_total' => 'Celkem',
+        'invoice_note' => 'Fakturu na celkovou částku nám pošlete na :email.',
         'months' => [
             1 => 'Leden',
             2 => 'Únor',

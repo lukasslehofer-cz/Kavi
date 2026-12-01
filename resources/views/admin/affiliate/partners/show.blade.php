@@ -91,6 +91,16 @@
                            class="rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
                     <p class="text-xs text-gray-500 mt-1 max-w-md">{{ __('affiliate.payout_threshold_help') }}</p>
                 </div>
+                <div>
+                    <label for="affiliate_fixed_monthly_reward" class="block text-sm font-medium text-gray-700 mb-1">
+                        {{ __('affiliate.fixed_monthly_reward') }} ({{ $statistics['payout_currency'] }})
+                    </label>
+                    <input type="number" step="0.01" min="0"
+                           name="affiliate_fixed_monthly_reward" id="affiliate_fixed_monthly_reward"
+                           value="{{ old('affiliate_fixed_monthly_reward', $partner->affiliate_fixed_monthly_reward) }}"
+                           class="rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                    <p class="text-xs text-gray-500 mt-1 max-w-md">{{ __('affiliate.fixed_monthly_reward_help') }}</p>
+                </div>
                 <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">
                     {{ __('affiliate.save') }}
                 </button>

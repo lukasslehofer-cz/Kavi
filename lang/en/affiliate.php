@@ -121,7 +121,11 @@ return [
     'payout_progress_text' => ':amount of :threshold',
     'payout_reached' => 'You have reached the payout threshold. Send us your invoice at :email and we will pay your rewards.',
     'payout_remaining' => 'You need :amount more to reach the payout threshold.',
-    'payout_threshold_saved' => 'Payout threshold has been saved.',
+    'partner_settings_saved' => 'Partner settings have been saved.',
+
+    // Fixed reward under the contract
+    'fixed_monthly_reward' => 'Fixed monthly reward',
+    'fixed_monthly_reward_help' => 'Fixed amount under the contract that the partner invoices every month. The monthly summary adds it to the sales rewards. Empty or 0 = no fixed reward.',
 
     // Development over time
     'monthly_development' => 'Monthly development',

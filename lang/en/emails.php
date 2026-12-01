@@ -790,6 +790,11 @@ return [
         'payable' => 'Payable',
         'threshold_reached' => 'You have reached the payout threshold, so you can invoice your rewards.',
         'threshold_remaining' => 'You need :amount more to reach the payout threshold.',
+        'invoice_heading' => 'To invoice',
+        'fixed_reward' => 'Fixed monthly reward',
+        'sales_rewards' => 'Sales rewards',
+        'invoice_total' => 'Total',
+        'invoice_note' => 'Please send us an invoice for the total amount to :email.',
         'months' => [
             1 => 'January',
             2 => 'February',

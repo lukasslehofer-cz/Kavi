@@ -64,8 +64,10 @@ class SendAffiliateMonthlySummary extends Command
         foreach ($partners as $partner) {
             $summary = $this->buildSummary($affiliateService, $partner, $month);
 
-            // Partnera bez aktivity a bez zůstatku neotravujeme
-            if ($summary['rewards_count'] === 0 && $summary['clicks'] === 0 && $summary['payable_amount'] <= 0) {
+            // Partnera bez aktivity a bez zůstatku neotravujeme – kromě toho s fixní
+            // odměnou, ten z mailu ví, kolik má vyfakturovat
+            if ($summary['rewards_count'] === 0 && $summary['clicks'] === 0 && $summary['payable_amount'] <= 0
+                && $summary['fixed_reward'] <= 0) {
                 $skipped++;
                 $this->line("  - {$partner->email}: bez aktivity, přeskočeno");
 
@@ -75,12 +77,15 @@ class SendAffiliateMonthlySummary extends Command
             if ($dryRun) {
                 $sent++;
                 $this->line(sprintf(
-                    '  - %s: %s odměn, %s kliknutí, k výplatě %s %s',
+                    '  - %s: %s odměn, %s kliknutí, k výplatě %s %s%s',
                     $partner->email,
                     $summary['rewards_count'],
                     $summary['clicks'],
                     number_format($summary['payable_amount'], 2, ',', ' '),
-                    $summary['currency']
+                    $summary['currency'],
+                    $summary['fixed_reward'] > 0
+                        ? sprintf(' + fixní %s = %s', number_format($summary['fixed_reward'], 2, ',', ' '), number_format($summary['invoice_total'], 2, ',', ' '))
+                        : ''
                 ));
 
                 continue;
@@ -151,7 +156,12 @@ class SendAffiliateMonthlySummary extends Command
         $balance = $affiliateService->getPayoutBalance($partner);
         $activeSubscriptions = $affiliateService->getPartnerSubscriptions($partner)->where('is_active', true);
 
+        // Fixní měsíční odměna podle smlouvy se fakturuje spolu s odměnami za prodej
+        $fixedReward = (float) ($partner->affiliate_fixed_monthly_reward ?? 0);
+
         return [
+            'fixed_reward' => $fixedReward,
+            'invoice_total' => $fixedReward + $balance['amount'],
             'earned' => (float) $rewards->sum('reward_amount'),
             'rewards_count' => $rewards->count(),
             'new_conversions' => $newConversions,

@@ -18,7 +18,8 @@ class TestAffiliateEmails extends Command
     protected $signature = 'email:test-affiliate {email}
                             {--type=all : code-used | monthly-summary | payout-threshold | admin-message | all}
                             {--partner= : ID partnera, jehož data se použijí}
-                            {--locale= : cs nebo en (výchozí: podle partnera)}';
+                            {--locale= : cs nebo en (výchozí: podle partnera)}
+                            {--fixed= : Fixní měsíční odměna pro ukázku souhrnu (výchozí: podle partnera)}';
 
     protected $description = 'Odešle testovací affiliate e-maily';
 
@@ -74,6 +75,8 @@ class TestAffiliateEmails extends Command
     protected function buildMailable(string $type, User $partner, AffiliateService $affiliateService, ?string $locale)
     {
         $balance = $affiliateService->getPayoutBalance($partner);
+        $payable = max($balance['amount'], 850.0);
+        $fixed = (float) ($this->option('fixed') ?? $partner->affiliate_fixed_monthly_reward ?? 0);
 
         return match ($type) {
             'code-used' => new AffiliateCodeUsed($partner, $this->resolveReward($partner), $locale),
@@ -86,7 +89,9 @@ class TestAffiliateEmails extends Command
                     'new_conversions' => 2,
                     'clicks' => 37,
                     'currency' => $balance['currency'],
-                    'payable_amount' => max($balance['amount'], 850.0),
+                    'payable_amount' => $payable,
+                    'fixed_reward' => $fixed,
+                    'invoice_total' => $fixed + $payable,
                     'threshold' => $balance['threshold'],
                     'threshold_reached' => false,
                     'active_subscriptions' => 3,
