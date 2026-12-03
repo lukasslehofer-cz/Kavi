@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Subscription;
+use App\Models\SubscriptionEvent;
 use App\Models\User;
 
 class AdminController extends Controller
@@ -36,7 +37,11 @@ class AdminController extends Controller
             ->take(5)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'recentOrders', 'recentSubscriptions'));
+        // Řádek změn předplatných, detail na stránce Aktivita předplatných
+        $changesDays = 30;
+        $changes = SubscriptionEvent::countsSince(now()->subDays($changesDays));
+
+        return view('admin.dashboard', compact('stats', 'recentOrders', 'recentSubscriptions', 'changes', 'changesDays'));
     }
 }
 

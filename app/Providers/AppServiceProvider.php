@@ -10,6 +10,7 @@ use App\Models\SubscriptionShipment;
 use App\Observers\OrderObserver;
 use App\Observers\PostObserver;
 use App\Observers\ProductObserver;
+use App\Observers\SubscriptionEventObserver;
 use App\Observers\SubscriptionShipmentObserver;
 use App\Observers\SubscriptionStockObserver;
 use Illuminate\Pagination\Paginator;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Product::observe(ProductObserver::class);
         Post::observe(PostObserver::class);
         Subscription::observe(SubscriptionStockObserver::class);
+        Subscription::observe(SubscriptionEventObserver::class);
         SubscriptionShipment::observe(SubscriptionShipmentObserver::class);
 
         // Add localizedRoute macro to Redirector for redirect()->localizedRoute() support

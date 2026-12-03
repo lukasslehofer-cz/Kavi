@@ -1030,7 +1030,7 @@ class SubscriptionShipmentService
      * včetně zaplacených - vrácení peněz řeší admin ručně. Jinak by zaplacený box zůstal
      * v rozesílce a odešel.
      */
-    public function cancelSubscriptionImmediately(Subscription $subscription): void
+    public function cancelSubscriptionImmediately(Subscription $subscription, ?string $reason = null): void
     {
         $pending = $subscription->shipments()
             ->where('status', 'pending')
@@ -1041,7 +1041,10 @@ class SubscriptionShipmentService
         $subscription->update([
             'status' => 'cancelled',
             'ends_at' => now(),
-        ]);
+        ] + ($reason !== null ? [
+            'cancellation_reason' => $reason,
+            'cancellation_note' => null,
+        ] : []));
 
         \Log::info('Subscription cancelled immediately', [
             'subscription_id' => $subscription->id,

@@ -373,7 +373,7 @@ class SubscriptionController extends Controller
             if ($cancelType === 'immediate') {
                 // Immediate cancellation - cancel right now, včetně zaplacených pending boxů
                 // (bez ohledu na zaplacené období, refund řeší admin ručně)
-                $shipmentService->cancelSubscriptionImmediately($subscription);
+                $shipmentService->cancelSubscriptionImmediately($subscription, 'admin_manual');
 
                 Log::info('Admin immediately cancelled subscription', [
                     'subscription_id' => $subscription->id,
@@ -384,7 +384,7 @@ class SubscriptionController extends Controller
             } else {
                 // Standard cancellation - doběhne zaplacené období, neplacené pending boxy se
                 // zruší (stejná cesta jako zrušení zákazníkem v účtu)
-                $shipmentService->cancelSubscription($subscription);
+                $shipmentService->cancelSubscription($subscription, 'admin_manual');
 
                 Log::info('Admin cancelled subscription at period end', [
                     'subscription_id' => $subscription->id,

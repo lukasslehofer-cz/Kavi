@@ -170,11 +170,19 @@ class Subscription extends Model
      */
     public function cancellationReasonLabel(): ?string
     {
-        if ($this->cancellation_reason === null || $this->cancellation_reason === '') {
+        return self::cancellationReasonLabelFor($this->cancellation_reason);
+    }
+
+    /**
+     * Totéž pro libovolnou hodnotu důvodu (např. uloženou v SubscriptionEvent).
+     */
+    public static function cancellationReasonLabelFor(?string $reason): ?string
+    {
+        if ($reason === null || $reason === '') {
             return null;
         }
 
-        return match ($this->cancellation_reason) {
+        return match ($reason) {
             self::CANCEL_REASON_TOO_MUCH => 'Zákazník: má kávy moc',
             self::CANCEL_REASON_TOO_LITTLE => 'Zákazník: má kávy málo',
             self::CANCEL_REASON_PRICE => 'Zákazník: je to drahé',
@@ -184,7 +192,7 @@ class Subscription extends Model
             'user_request' => 'Žádost zákazníka',
             'payment_failure_auto' => 'Automaticky pro neplacení',
             'admin_manual' => 'Ručně administrátorem',
-            default => $this->cancellation_reason,
+            default => $reason,
         };
     }
 

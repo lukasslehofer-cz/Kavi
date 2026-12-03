@@ -86,6 +86,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Subscriptions
     Route::resource('subscriptions', \App\Http\Controllers\Admin\SubscriptionController::class)->only(['index', 'show', 'update', 'destroy']);
+    Route::get('/aktivita-predplatnych', [\App\Http\Controllers\Admin\ActivityController::class, 'index'])->name('activity.index');
     Route::put('/subscriptions/{subscription}/update-address', [\App\Http\Controllers\Admin\SubscriptionController::class, 'updateAddress'])->name('subscriptions.update-address');
     Route::put('/subscriptions/{subscription}/invoice-details', [\App\Http\Controllers\Admin\SubscriptionController::class, 'updateInvoiceDetails'])->name('subscriptions.update-invoice-details');
     Route::post('/subscriptions/{subscription}/pause', [\App\Http\Controllers\Admin\SubscriptionController::class, 'pause'])->name('subscriptions.pause');

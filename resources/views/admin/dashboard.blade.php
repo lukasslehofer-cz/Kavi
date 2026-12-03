@@ -10,6 +10,32 @@
         <p class="text-gray-600 mt-1">Vítejte zpět, přehled vašeho e-shopu</p>
     </div>
 
+    <!-- Změny předplatných za posledních N dní, detail na stránce Aktivita předplatných -->
+    @php
+        // 1 / 2–4 / 0 a 5+
+        $plural = fn (int $n, string $one, string $few, string $many) => $n === 1 ? $one : ($n >= 2 && $n <= 4 ? $few : $many);
+        $changeItems = [
+            ['type' => 'started', 'forms' => ['nové', 'nová', 'nových'], 'class' => 'text-green-700'],
+            ['type' => 'cancelled', 'forms' => ['zrušené', 'zrušená', 'zrušených'], 'class' => 'text-red-700'],
+            ['type' => 'paused', 'forms' => ['pozastavené', 'pozastavená', 'pozastavených'], 'class' => 'text-yellow-700'],
+            ['type' => 'resumed', 'forms' => ['obnovené', 'obnovená', 'obnovených'], 'class' => 'text-blue-700'],
+            ['type' => 'payment_failed', 'forms' => ['neúspěšná platba', 'neúspěšné platby', 'neúspěšných plateb'], 'class' => 'text-orange-700'],
+        ];
+    @endphp
+    <div class="-mt-4 mb-8 bg-white rounded-xl border border-gray-200 shadow-sm px-5 py-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+        <span class="font-medium text-gray-900">Předplatné za {{ $changesDays }} dní:</span>
+        @foreach($changeItems as $item)
+        @php $count = $changes[$item['type']] ?? 0; @endphp
+        <a href="{{ route('admin.activity.index', ['obdobi' => $changesDays, 'typ' => $item['type']]) }}"
+           class="hover:underline {{ $count > 0 ? $item['class'] : 'text-gray-400' }}">
+            <span class="font-bold">{{ $count }}</span> {{ $plural($count, ...$item['forms']) }}
+        </a>
+        @endforeach
+        <a href="{{ route('admin.activity.index', ['obdobi' => $changesDays]) }}" class="ml-auto font-medium text-gray-700 hover:text-gray-900">
+            Detail →
+        </a>
+    </div>
+
     <!-- Stats Grid with Modern Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
         <!-- Total Orders -->
