@@ -35,7 +35,7 @@ return [
         'code' => 'Kód',
         'quote_open' => '„',
         'quote_close' => '“',
-        'footer_subscription' => 'Aktivujte na :url · platí do :date',
+        'footer_subscription' => 'Aktivujte na :url do :date',
         'footer_voucher' => 'Na celý e-shop :site · platí do :date',
         'sample' => [
             'recipient' => 'Petra',

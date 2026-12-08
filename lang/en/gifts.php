@@ -14,7 +14,7 @@ return [
 
     'months' => '{1} :count month|[2,*] :count months',
     'boxes' => '{1} :count box|[2,*] :count boxes',
-    'months_word' => [3 => 'Three months', 6 => 'Six months'],
+    'months_word' => [3 => '3 months', 6 => '6 months'],
     'box_label' => ':box Box · :count bags a month',
 
     'item_name' => [
@@ -36,8 +36,8 @@ return [
         'code' => 'Code',
         'quote_open' => '“',
         'quote_close' => '”',
-        'footer_subscription' => 'Activate at :url · valid until :date',
-        'footer_voucher' => 'For the whole :site shop · valid until :date',
+        'footer_subscription' => 'Activate at :url by :date',
+        'footer_voucher' => 'Use anywhere on :site by :date',
         'sample' => [
             'recipient' => 'Anna',
             'giver' => 'Tom',
