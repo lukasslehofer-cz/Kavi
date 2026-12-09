@@ -358,6 +358,9 @@
         </div>
         @endif
     </div>
+
+    <!-- Jak fakturovat odměny -->
+    @include('partials.affiliate.invoicing')
 </div>
 
 <script>

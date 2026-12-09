@@ -20,6 +20,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Fakturace odměn
+    |--------------------------------------------------------------------------
+    |
+    | Odběratel, splatnost a sazba DPH v bloku "Jak fakturovat odměny"
+    | v affiliate sekci partnera. Odměny jsou bez DPH: plátce DPH v ČR
+    | k nim připočte sazbu níže, plátce z jiné země EU fakturuje
+    | v režimu přenesení daňové povinnosti. Stát je v překladech.
+    |
+    */
+
+    'invoice' => [
+        'billing' => [
+            'name' => 'Lukáš Šlehofer',
+            'street' => 'Kurzova 2222/16',
+            'city' => '155 00 Praha 5',
+            'company_id' => '66899095',
+            'vat_id' => 'CZ7912150191',
+        ],
+        'due_days' => 14,
+        'vat_rate' => 21,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Automatické e-maily
     |--------------------------------------------------------------------------
     |

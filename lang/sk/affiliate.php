@@ -127,6 +127,24 @@ return [
     'fixed_monthly_reward' => 'Fixná mesačná odmena',
     'fixed_monthly_reward_help' => 'Pevná suma podľa zmluvy, ktorú partner fakturuje každý mesiac. V mesačnom súhrne sa pripočíta k odmenám za predaj. Prázdne alebo 0 = partner fixnú odmenu nemá.',
 
+    // Ako fakturovať odmeny (údaje odberateľa v config/affiliate.php)
+    'invoice_title' => 'Ako fakturovať odmeny',
+    'invoice_subtitle' => 'Fakturačné údaje, text na faktúru a kam ju poslať',
+    'invoice_billing' => 'Fakturačné údaje (odberateľ)',
+    'invoice_country' => 'Česká republika',
+    'invoice_company_id' => 'IČO',
+    'invoice_vat_id' => 'IČ DPH',
+    'invoice_text_label' => 'Text na faktúru',
+    'invoice_text' => 'Provízia za sprostredkovanie predaja – affiliate program :brand',
+    'invoice_text_hint' => 'K textu môžete doplniť obdobie, za ktoré fakturujete.',
+    'invoice_steps' => 'Ako postupovať',
+    'invoice_when_fixed' => 'Faktúru vystavte raz mesačne na fixnú odmenu :fixed podľa zmluvy a pripočítajte k nej odmeny za predaj zo sumy „:label“ (aktuálne :amount).',
+    'invoice_when_threshold' => 'Faktúru vystavte, keď suma „:label“ dosiahne fakturačnú hranicu :threshold. Fakturujte celú sumu „:label“ (aktuálne :amount).',
+    'invoice_when_any' => 'Fakturujte sumu „:label“ (aktuálne :amount).',
+    'invoice_vat' => 'Odmeny sú uvedené bez DPH. Ak ste platiteľ DPH v inom štáte EÚ (napríklad na Slovensku), faktúru vystavte bez DPH s poznámkou „prenesenie daňovej povinnosti“. Ak ste platiteľ DPH v Česku, pripočítajte :rate % DPH.',
+    'invoice_due' => 'Splatnosť uveďte :days dní a na faktúru napíšte číslo účtu (IBAN), na ktorý vám odmeny pošleme.',
+    'invoice_send' => 'Faktúru v PDF pošlite na :email. Po zaplatení odmeny v prehľade označíme ako vyplatené.',
+
     // Vývoj v čase
     'monthly_development' => 'Vývoj po mesiacoch',
     'monthly_development_subtitle' => 'Zárobok za posledných 12 mesiacov',

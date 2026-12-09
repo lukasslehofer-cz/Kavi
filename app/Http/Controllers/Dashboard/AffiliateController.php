@@ -49,6 +49,9 @@ class AffiliateController extends Controller
         $statusFilter = $request->query('status');
         $rewards = $this->affiliateService->getPartnerRewards($user, $statusFilter, 25);
 
+        // Fixní odměna podle smlouvy – partner ji fakturuje každý měsíc (blok Jak fakturovat)
+        $fixedMonthlyReward = (float) ($user->affiliate_fixed_monthly_reward ?? 0);
+
         return view('dashboard.affiliate', compact(
             'statistics',
             'coupons',
@@ -56,7 +59,8 @@ class AffiliateController extends Controller
             'monthlyBreakdown',
             'referredSubscriptions',
             'codePerformance',
-            'statusFilter'
+            'statusFilter',
+            'fixedMonthlyReward'
         ));
     }
 }

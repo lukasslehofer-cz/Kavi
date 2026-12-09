@@ -127,6 +127,24 @@ return [
     'fixed_monthly_reward' => 'Fixní měsíční odměna',
     'fixed_monthly_reward_help' => 'Pevná částka podle smlouvy, kterou partner fakturuje každý měsíc. V měsíčním souhrnu se přičte k odměnám za prodej. Prázdné nebo 0 = partner fixní odměnu nemá.',
 
+    // Jak fakturovat odměny (údaje odběratele v config/affiliate.php)
+    'invoice_title' => 'Jak fakturovat odměny',
+    'invoice_subtitle' => 'Fakturační údaje, text na fakturu a kam ji poslat',
+    'invoice_billing' => 'Fakturační údaje (odběratel)',
+    'invoice_country' => 'Česká republika',
+    'invoice_company_id' => 'IČ',
+    'invoice_vat_id' => 'DIČ',
+    'invoice_text_label' => 'Text na fakturu',
+    'invoice_text' => 'Provize za zprostředkování prodeje – affiliate program :brand',
+    'invoice_text_hint' => 'K textu můžete doplnit období, za které fakturujete.',
+    'invoice_steps' => 'Jak postupovat',
+    'invoice_when_fixed' => 'Fakturu vystavte jednou měsíčně na fixní odměnu :fixed podle smlouvy a připočtěte k ní odměny za prodej z částky „:label“ (aktuálně :amount).',
+    'invoice_when_threshold' => 'Fakturu vystavte, až částka „:label“ dosáhne fakturační hranice :threshold. Fakturujte celou částku „:label“ (aktuálně :amount).',
+    'invoice_when_any' => 'Fakturujte částku „:label“ (aktuálně :amount).',
+    'invoice_vat' => 'Odměny jsou uvedené bez DPH. Pokud jste plátce DPH, připočtěte k nim :rate % DPH.',
+    'invoice_due' => 'Splatnost uveďte :days dní a na fakturu napište číslo účtu, na které vám odměny pošleme.',
+    'invoice_send' => 'Fakturu v PDF pošlete na :email. Po zaplacení odměny v přehledu označíme jako vyplacené.',
+
     // Vývoj v čase
     'monthly_development' => 'Vývoj po měsících',
     'monthly_development_subtitle' => 'Výdělek za posledních 12 měsíců',

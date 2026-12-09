@@ -127,6 +127,24 @@ return [
     'fixed_monthly_reward' => 'Fixed monthly reward',
     'fixed_monthly_reward_help' => 'Fixed amount under the contract that the partner invoices every month. The monthly summary adds it to the sales rewards. Empty or 0 = no fixed reward.',
 
+    // How to invoice rewards (customer details in config/affiliate.php)
+    'invoice_title' => 'How to invoice your rewards',
+    'invoice_subtitle' => 'Billing details, invoice text and where to send it',
+    'invoice_billing' => 'Billing details (customer)',
+    'invoice_country' => 'Czech Republic',
+    'invoice_company_id' => 'Company ID',
+    'invoice_vat_id' => 'VAT ID',
+    'invoice_text_label' => 'Invoice text',
+    'invoice_text' => 'Referral commission – :brand affiliate program',
+    'invoice_text_hint' => 'You can add the period you are invoicing for.',
+    'invoice_steps' => 'What to do',
+    'invoice_when_fixed' => 'Invoice once a month: the fixed reward of :fixed under the contract plus the sales rewards shown as “:label” (currently :amount).',
+    'invoice_when_threshold' => 'Issue the invoice once the “:label” amount reaches the payout threshold of :threshold. Invoice the full “:label” amount (currently :amount).',
+    'invoice_when_any' => 'Invoice the “:label” amount (currently :amount).',
+    'invoice_vat' => 'Rewards are shown without VAT. If you are VAT registered in the Czech Republic, add :rate% VAT. If you are VAT registered in another EU country, invoice without VAT and add the note “Reverse charge”.',
+    'invoice_due' => 'Set the due date to :days days and include the bank account (IBAN) we should pay your rewards to.',
+    'invoice_send' => 'Send the invoice as a PDF to :email. Once we pay it, we will mark the rewards as paid.',
+
     // Development over time
     'monthly_development' => 'Monthly development',
     'monthly_development_subtitle' => 'Earnings over the last 12 months',
