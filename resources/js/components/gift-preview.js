@@ -39,6 +39,23 @@ function initPreviewScale(preview) {
     }
 }
 
+// Levý sloupec (náhled, cena, tlačítko) je od 1012 px sticky pod hlavičkou (88 px).
+// Když je vyšší než okno (s bannerem Firemní dárky ~760 px), přilepí se spodkem:
+// horní část náhledu odjede, cena a tlačítko zůstanou vidět.
+function initStickyAside(aside) {
+    const headerOffset = 88;
+    const bottomGap = 24;
+    const apply = () => {
+        const top = Math.min(headerOffset, window.innerHeight - aside.offsetHeight - bottomGap);
+        aside.style.setProperty('--gift-aside-top', top + 'px');
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(apply).observe(aside);
+    }
+}
+
 // Stejný výpočet jako v gifts/certificate/_front.blade.php: blok s nadpisem a věnováním
 // se centruje mezi logo a spodní řádky.
 function repositionCertificate(cert) {
@@ -75,6 +92,9 @@ function initGiftForm(form) {
 
     const preview = form.querySelector('[data-cert-preview]');
     if (preview) initPreviewScale(preview);
+
+    const aside = form.querySelector('[data-gift-aside]');
+    if (aside) initStickyAside(aside);
 
     const value = (name) => form.querySelector('input[name="' + name + '"]:checked')?.value;
     const certs = form.querySelectorAll('.kavi-cert');

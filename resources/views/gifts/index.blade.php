@@ -74,8 +74,10 @@
             <div class="flex flex-wrap items-start gap-12">
 
                 {{-- Levý sloupec: náhled certifikátu, cena, tlačítko --}}
-                {{-- S bannerem Firemní dárky je aside vysoký ~760 px: sticky jen tam, kde se vejde do okna --}}
-                <aside class="flex-[5_1_380px] min-w-0 {{ $corporateEnabled ? '[@media(min-width:1012px)_and_(min-height:860px)]:sticky' : 'min-[1012px]:sticky' }} min-[1012px]:top-[88px]" aria-label="{{ __('gifts.page.preview_label') }}">
+                {{-- Sticky pod hlavičkou. Je-li vyšší než okno (s bannerem Firemní dárky ~760 px),
+                     gift-preview.js posune --gift-aside-top do minusu a sloupec se přilepí spodkem,
+                     aby cena a tlačítko zůstaly vidět --}}
+                <aside data-gift-aside class="flex-[5_1_380px] min-w-0 min-[1012px]:sticky min-[1012px]:top-[var(--gift-aside-top,88px)]" aria-label="{{ __('gifts.page.preview_label') }}">
                     <div class="flex justify-between gap-4 mb-3 text-xs uppercase tracking-widest text-warm-600">
                         <span>{{ __('gifts.page.preview_label') }}</span>
                         <span>{{ __('gifts.page.preview_format') }}</span>
