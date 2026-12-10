@@ -51,6 +51,7 @@ class CouponController extends Controller
             'discount_value_order' => 'nullable|numeric|min:0',
             'discount_value_order_eur' => 'nullable|numeric|min:0',
             'free_shipping' => 'boolean',
+            'applies_to_gift_subscriptions' => 'boolean',
             'is_gift_voucher' => 'boolean',
 
             // Předplatné
@@ -94,6 +95,7 @@ class CouponController extends Controller
 
         // Výchozí hodnoty
         $validated['free_shipping'] = $request->has('free_shipping');
+        $validated['applies_to_gift_subscriptions'] = $this->appliesToGiftSubscriptions($request);
         $validated['is_gift_voucher'] = $request->has('is_gift_voucher');
         $validated['is_active'] = $request->has('is_active');
         $validated['affiliate_code_enabled'] = $request->has('affiliate_code_enabled');
@@ -109,6 +111,24 @@ class CouponController extends Controller
 
         return redirect()->route('admin.coupons.index')
             ->with('success', 'Kupón byl úspěšně vytvořen!');
+    }
+
+    /**
+     * Sleva na dárkové předplatné se bere ze slevy z objednávky, bez ní příznak nedává smysl
+     */
+    private function appliesToGiftSubscriptions(Request $request): bool
+    {
+        if (! $request->has('applies_to_gift_subscriptions')) {
+            return false;
+        }
+
+        if ($request->input('discount_type_order') === 'none') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'applies_to_gift_subscriptions' => 'Na dárkové předplatné jde jen sleva z objednávky – nastavte ji výše.',
+            ]);
+        }
+
+        return true;
     }
 
     /**
@@ -136,6 +156,7 @@ class CouponController extends Controller
             'discount_value_order' => 'nullable|numeric|min:0',
             'discount_value_order_eur' => 'nullable|numeric|min:0',
             'free_shipping' => 'boolean',
+            'applies_to_gift_subscriptions' => 'boolean',
             'is_gift_voucher' => 'boolean',
 
             // Předplatné
@@ -179,6 +200,7 @@ class CouponController extends Controller
 
         // Výchozí hodnoty
         $validated['free_shipping'] = $request->has('free_shipping');
+        $validated['applies_to_gift_subscriptions'] = $this->appliesToGiftSubscriptions($request);
         $validated['is_gift_voucher'] = $request->has('is_gift_voucher');
         $validated['is_active'] = $request->has('is_active');
         $validated['affiliate_code_enabled'] = $request->has('affiliate_code_enabled');

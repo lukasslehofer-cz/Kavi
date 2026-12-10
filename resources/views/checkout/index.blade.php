@@ -871,8 +871,17 @@
                         <p class="text-xs uppercase tracking-widest text-red-600 mb-4">STATUS / {{ strtoupper(session('coupon_error')) }}</p>
                     @endif
                     
-                    @if(empty($cartItems) && ! empty($giftItems ?? []))
-                        {{-- Jen dárky: kupony ani poukazy se na ně nevztahují --}}
+                    @if($zeroTotalNotice ?? null)
+                        <p class="text-xs uppercase tracking-widest text-red-600 mb-4">{{ $zeroTotalNotice }}</p>
+                    @endif
+
+                    @if($giftCouponNotice ?? null)
+                        {{-- Uložený kód na dárkové předplatné neplatí, zůstane na příští nákup --}}
+                        <p class="text-xs uppercase tracking-widest text-olive-600 mb-4">{{ $giftCouponNotice }}</p>
+                    @endif
+
+                    @if(empty($cartItems) && ! empty($giftItems ?? []) && ($giftSubscriptionTotal ?? 0) <= 0)
+                        {{-- Jen poukazy: kupony ani jiné poukazy se na ně nevztahují --}}
                         <p class="text-xs uppercase tracking-widest text-olive-600">{{ __('gifts.cart.coupon_not_for_gifts') }}</p>
                     @elseif($appliedCoupon ?? null)
                         <div class="flex items-baseline justify-between mb-2">
@@ -883,6 +892,9 @@
                         </div>
                         <p class="font-display text-lg text-dark-800 uppercase tracking-tight">{{ $appliedCoupon->code }}</p>
                         <p class="text-xs uppercase tracking-widest text-olive-600 mt-1">{{ $appliedCoupon->getOrderDiscountDescription() }}</p>
+                        @if($couponGiftNote ?? null)
+                            <p class="text-xs uppercase tracking-widest text-olive-500 mt-1">{{ $couponGiftNote }}</p>
+                        @endif
                     @else
                         <details class="group" {{ request()->has('coupon_code') ? 'open' : '' }}>
                             <summary class="flex items-center justify-between cursor-pointer py-2 hover:text-primary-500 transition-colors">

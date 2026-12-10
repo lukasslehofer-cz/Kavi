@@ -42,6 +42,7 @@ class GiftPurchase extends Model
         'bags',
         'months',
         'amount',
+        'discount_amount',
         'currency',
         'vat_rate',
         'locale',
@@ -70,6 +71,7 @@ class GiftPurchase extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'bags' => 'integer',
         'months' => 'integer',

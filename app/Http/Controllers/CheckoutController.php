@@ -76,8 +76,9 @@ class CheckoutController extends Controller
         }
 
         $cart = session()->get('cart', []);
-        // Dárky (dárkové předplatné, poukaz) mají vlastní košík. Všechny výpočty níže
-        // (kupon, doprava, DPH dopravy) běží jen nad fyzickým zbožím, dárky se přičtou na konci.
+        // Dárky (dárkové předplatné, poukaz) mají vlastní košík. Doprava se počítá jen
+        // z fyzického zboží; kupon k němu přibere dárková předplatná, pokud kód platí
+        // i na ně (applies_to_gift_subscriptions). Ostatní dárky se přičtou na konci.
         $giftItems = $this->giftCart->lines();
 
         if (empty($cart) && empty($giftItems)) {
@@ -152,18 +153,21 @@ class CheckoutController extends Controller
         $discount = 0;
         $isGiftVoucher = false;
         $errorMessage = null;
+        $giftCouponNotice = null;
+        // Dárková předplatná, na která se kód vztahuje (id řádku => podíl slevy)
+        $giftDiscounts = [];
 
-        // Na dárky se kupony nevztahují. Jen s dárky v košíku se kupon nevaliduje
-        // ani nemaže (zůstane uložený na příští nákup), zákazník jen dostane informaci.
-        $giftCouponNotice = $couponCode && empty($cart) && ! $isAffiliateCoupon;
+        // Na poukazy se kupony nevztahují nikdy, na dárkové předplatné jen u kódu
+        // s příznakem applies_to_gift_subscriptions
+        $giftSubscriptionTotal = $this->giftCart->subscriptionTotal();
 
-        if ($couponCode && ! empty($cart)) {
-            $result = $this->couponService->validateCoupon($couponCode, auth()->user(), 'order', $subtotal);
+        if ($couponCode && (! empty($cart) || $giftSubscriptionTotal > 0)) {
+            $result = $this->couponService->validateCoupon($couponCode, auth()->user(), 'order', $subtotal, $giftSubscriptionTotal);
 
             if ($result['valid']) {
                 $appliedCoupon = $result['coupon'];
-                // Předat discountableSubtotal pro výpočet slevy pouze z produktů bez vyloučení
-                $couponResult = $this->couponService->applyToOrder($appliedCoupon, $subtotal, $shipping, $discountableSubtotal, $cartItems);
+                // Sleva jen z produktů bez vyloučení (discountableSubtotal) a z dárků, na které kód platí
+                $couponResult = $this->couponService->applyToCheckout($appliedCoupon, $subtotal, $shipping, $discountableSubtotal, $cartItems, $giftItems);
 
                 $discount = $couponResult['discount'];
                 $shipping = $couponResult['shipping'];
@@ -173,6 +177,7 @@ class CheckoutController extends Controller
                 $totalWithoutVat = $couponResult['total_without_vat'];
                 $vat = $couponResult['vat'];
                 $isGiftVoucher = $couponResult['is_gift_voucher'] ?? false;
+                $giftDiscounts = $couponResult['gift_discounts'];
             } else {
                 // Pokud je to affiliate kód a není platný pro order, ticho ignorovat
                 if ($isAffiliateCoupon) {
@@ -181,6 +186,10 @@ class CheckoutController extends Controller
                         'code' => $couponCode,
                         'reason' => $result['message'],
                     ]);
+                } elseif (! $manualCouponCode && ($result['reason'] ?? null) === 'not_for_gifts') {
+                    // Uložený kód (odkaz, dřívější zadání) na dárek neplatí. Nemazat ho,
+                    // zůstane na příští nákup, zákazník jen dostane informaci.
+                    $giftCouponNotice = __('gifts.cart.coupon_kept', ['code' => $couponCode]);
                 } else {
                     // Ručně zadaný kód - zobrazit chybu
                     $errorMessage = $result['message'];
@@ -223,13 +232,28 @@ class CheckoutController extends Controller
             $totalWithVat = $subtotal + $shipping;
         }
 
-        // Dárky se přičtou až teď, aby se na ně nevztahoval kupon ani doprava
+        // Dárky, na které se kód nevztahoval (poukazy vždy), se přičtou až teď bez slevy
+        // a bez dopravy. Mezisoučet obsahuje všechny dárky v plné ceně.
+        $couponGiftNote = null;
+        $zeroTotalNotice = null;
         if (! empty($giftItems)) {
-            $giftTotals = $this->giftCart->totals();
-            $subtotal += $giftTotals['total'];
+            $subtotal += $this->giftCart->totals()['total'];
+            $giftsOutsideCoupon = array_diff_key($giftItems, $giftDiscounts);
+            $giftTotals = $this->giftCart->totals($giftsOutsideCoupon);
             $totalWithVat += $giftTotals['total'];
             $totalWithoutVat += $giftTotals['net'];
             $vat += $giftTotals['vat'];
+
+            if ($appliedCoupon && ! empty($giftsOutsideCoupon)) {
+                $couponGiftNote = empty($giftDiscounts)
+                    ? __('checkout.coupon.gifts_excluded')
+                    : __('checkout.coupon.vouchers_excluded');
+            }
+
+            // Objednávku s dárkem za 0 nejde zaplatit (store() ji odmítne)
+            if (round($totalWithVat) <= 0) {
+                $zeroTotalNotice = __('gifts.cart.zero_total');
+            }
         }
 
         // Calculate adjusted discount for display (same as sent to Stripe)
@@ -316,8 +340,39 @@ class CheckoutController extends Controller
             'invoicePrefill',
             'giftItems',
             'physicalSubtotal',
-            'giftCouponNotice'
+            'giftSubscriptionTotal',
+            'giftCouponNotice',
+            'couponGiftNote',
+            'zeroTotalNotice'
         ));
+    }
+
+    /**
+     * Čekající objednávka jde znovu použít, jen když zákazník po zrušené platbě nezadal
+     * jiný kód. Kód objednávky se po jejím založení z úložiště maže, takže bez kódu ho
+     * objednávka nese dál. Objednávka bez kódu se použije, jen když se ani teď uložený kód
+     * neuplatní (např. affiliate kód, který na objednávku neplatí) – jinak by nově zadaný
+     * kód tiše propadl. Ověřuje se proti mezisoučtu čekající objednávky, protože sklad
+     * pod ní je už odečtený.
+     */
+    private function pendingOrderCouponMatches(Order $order, ?string $couponCode): bool
+    {
+        if ($order->coupon_code) {
+            return ! $couponCode || strtoupper(trim($couponCode)) === strtoupper($order->coupon_code);
+        }
+
+        if (! $couponCode) {
+            return true;
+        }
+
+        $physicalSubtotal = (float) $order->subtotal - $order->giftItemsTotal();
+        $giftSubscriptionTotal = $this->giftCart->subscriptionTotal();
+
+        if ($physicalSubtotal <= 0 && $giftSubscriptionTotal <= 0) {
+            return true;
+        }
+
+        return ! $this->couponService->validateCoupon($couponCode, auth()->user(), 'order', $physicalSubtotal, $giftSubscriptionTotal)['valid'];
     }
 
     /**
@@ -450,7 +505,10 @@ class CheckoutController extends Controller
 
                     // If cart matches, reuse this order. U dárků musí sedět i jejich obsah
                     // (jména, věnování, e-mail), jinak by se vystavil certifikát se starými údaji.
-                    if ($savedCart === $cart && ($adminNotes['gift_cart_hash'] ?? null) === $this->giftCart->hash()) {
+                    // Sedět musí i kód, jinak by kód zadaný po zrušené platbě tiše propadl.
+                    if ($savedCart === $cart
+                        && ($adminNotes['gift_cart_hash'] ?? null) === $this->giftCart->hash()
+                        && $this->pendingOrderCouponMatches($existingPendingOrder, $request->coupon_code ?? $this->couponService->getCouponFromStorage())) {
                         \Log::info('Reusing existing pending order', [
                             'order_id' => $existingPendingOrder->id,
                             'order_number' => $existingPendingOrder->order_number,
@@ -544,52 +602,29 @@ class CheckoutController extends Controller
             $shipping = ($shipWithSubscription || $cartQualifiesForFreeShipping) ? 0 : $this->shippingService->calculateShippingCost($shippingCountry, $subtotal, false);
             $shippingRate = ShippingRate::getForCountry($shippingCountry);
 
-            // Zpracování kupónu (jen nad fyzickým zbožím, na dárky se kupony nevztahují)
+            // Zpracování kupónu: fyzické zboží a dárková předplatná, pokud kód platí
+            // i na ně (applies_to_gift_subscriptions). Na poukazy se kupony nevztahují.
             $coupon = null;
             $discount = 0;
+            $giftDiscounts = []; // id řádku dárkového košíku => podíl slevy
             $couponCode = $request->coupon_code ?? $this->couponService->getCouponFromStorage();
+            $giftSubscriptionTotal = $this->giftCart->subscriptionTotal();
 
-            if ($couponCode && ! empty($cart)) {
-                $result = $this->couponService->validateCoupon($couponCode, auth()->user(), 'order', $subtotal);
+            if ($couponCode && (! empty($cart) || $giftSubscriptionTotal > 0)) {
+                $result = $this->couponService->validateCoupon($couponCode, auth()->user(), 'order', $subtotal, $giftSubscriptionTotal);
 
                 if ($result['valid']) {
                     $coupon = $result['coupon'];
-                    // Předat discountableSubtotal pro výpočet slevy pouze z produktů bez vyloučení
-                    $couponResult = $this->couponService->applyToOrder($coupon, $subtotal, $shipping, $discountableSubtotal, $orderItems);
+                    // Sleva jen z produktů bez vyloučení (discountableSubtotal) a z dárků, na které kód platí.
+                    // U objednávky s předplatným je doprava už teď 0 a applyToOrder() ji nezvýší.
+                    $couponResult = $this->couponService->applyToCheckout($coupon, $subtotal, $shipping, $discountableSubtotal, $orderItems, $giftLines);
 
                     $discount = $couponResult['discount'];
-                    $shipping = $couponResult['shipping'];
-
-                    // CRITICAL: Pokud je addon objednávka, doprava MUSÍ být vždy 0
-                    if ($shipWithSubscription) {
-                        $shipping = 0;
-                        // Přepočítat celkovou cenu bez dopravy s dynamickým DPH
-                        $totalWithVat = ($subtotal - $discount) + $shipping;
-
-                        // Spočítat DPH proporcionálně podle položek
-                        // U dárkového voucheru se DPH počítá z plné ceny
-                        $isGiftVoucher = $coupon->is_gift_voucher ?? false;
-                        $totalNet = 0;
-                        $tax = 0;
-                        foreach ($itemsByVatRate as $vatRate => $amount) {
-                            if ($isGiftVoucher) {
-                                $totalNet += VatHelper::calculateNet($amount, $vatRate);
-                                $tax += VatHelper::calculateVat($amount, $vatRate);
-                            } else {
-                                $proportion = $amount / $subtotal;
-                                $discountPortion = $discount * $proportion;
-                                $amountAfterDiscount = $amount - $discountPortion;
-
-                                $totalNet += VatHelper::calculateNet($amountAfterDiscount, $vatRate);
-                                $tax += VatHelper::calculateVat($amountAfterDiscount, $vatRate);
-                            }
-                        }
-                        $totalWithoutVat = $totalNet;
-                    } else {
-                        $totalWithVat = $couponResult['total'];
-                        $totalWithoutVat = $couponResult['total_without_vat'];
-                        $tax = $couponResult['vat'];
-                    }
+                    $shipping = $shipWithSubscription ? 0 : $couponResult['shipping'];
+                    $totalWithVat = $couponResult['total'];
+                    $totalWithoutVat = $couponResult['total_without_vat'];
+                    $tax = $couponResult['vat'];
+                    $giftDiscounts = $couponResult['gift_discounts'];
                 } else {
                     // Kupón není platný, pokračovat bez něj - dynamický výpočet DPH
                     $totalNet = 0;
@@ -637,13 +672,23 @@ class CheckoutController extends Controller
                 $totalWithVat = $subtotal + $shipping;
             }
 
-            // Dárky se přičtou až po kuponu a dopravě (ceny přepočítané z aktuálních cen)
+            // Dárky, na které se kód nevztahoval (poukazy vždy), se přičtou až po kuponu
+            // a dopravě (ceny přepočítané z aktuálních cen). Mezisoučet má všechny dárky v plné ceně.
             if (! empty($giftLines)) {
-                $giftTotals = $this->giftCart->totals();
-                $subtotal += $giftTotals['total'];
+                $subtotal += $this->giftCart->totals()['total'];
+                $giftTotals = $this->giftCart->totals(array_diff_key($giftLines, $giftDiscounts));
                 $totalWithVat += $giftTotals['total'];
                 $totalWithoutVat += $giftTotals['net'];
                 $tax += $giftTotals['vat'];
+
+                // Objednávku s dárkem za 0 nejde zaplatit (Stripe ani převod)
+                if (round($totalWithVat) <= 0) {
+                    DB::rollBack();
+
+                    return back()
+                        ->withInput()
+                        ->with('error', __('gifts.cart.zero_total'));
+                }
             }
 
             // Pokud se posílá s předplatným, použít Packeta údaje z předplatného
@@ -787,7 +832,7 @@ class CheckoutController extends Controller
 
             // Dárky: položka objednávky bez produktu (neskladem se nehlídá) a řádek
             // gift_purchases s daty certifikátu. Kód a PDF vzniknou až po zaplacení.
-            foreach ($giftLines as $line) {
+            foreach ($giftLines as $lineId => $line) {
                 $giftItem = OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => null,
@@ -810,6 +855,8 @@ class CheckoutController extends Controller
                     'bags' => $line['bags'],
                     'months' => $line['months'],
                     'amount' => $line['type'] === \App\Models\GiftPurchase::TYPE_VOUCHER ? $line['voucher_amount'] : $line['price'],
+                    // Podíl slevy z kódu (null = kód se na dárek nevztahoval)
+                    'discount_amount' => $giftDiscounts[$lineId] ?? null,
                     'currency' => $line['currency'],
                     'vat_rate' => $line['vat_rate'],
                     'locale' => $line['locale'],

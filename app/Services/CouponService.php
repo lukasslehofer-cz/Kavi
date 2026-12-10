@@ -18,7 +18,8 @@ class CouponService
         string $code,
         ?User $user,
         string $type = 'order', // 'order' nebo 'subscription'
-        ?float $orderValue = null
+        ?float $orderValue = null,
+        ?float $giftSubscriptionValue = null // dárková předplatná v košíku (jen 'order')
     ): array {
         $coupon = Coupon::where('code', trim($code))->first();
 
@@ -59,6 +60,16 @@ class CouponService
 
         if ($coupon->hasUserReachedLimit($user?->id)) {
             return ['valid' => false, 'message' => __('checkout.coupon.user_limit')];
+        }
+
+        // Dárkové předplatné v košíku: kód s příznakem ho započte do hodnoty objednávky
+        // (minimální hodnota, pevná sleva). Bez příznaku a bez jiného zboží není co zlevnit.
+        if ($type === 'order' && $giftSubscriptionValue > 0) {
+            if ($coupon->appliesToGiftSubscriptions()) {
+                $orderValue = ($orderValue ?? 0) + $giftSubscriptionValue;
+            } elseif (! $orderValue) {
+                return ['valid' => false, 'message' => __('checkout.coupon.not_for_gifts'), 'reason' => 'not_for_gifts'];
+            }
         }
 
         // Kontrola typu kupónu
@@ -210,6 +221,40 @@ class CouponService
             'free_shipping' => $freeShipping,
             'is_gift_voucher' => $coupon->is_gift_voucher,
         ];
+    }
+
+    /**
+     * Kupón v pokladně e-shopu: fyzické zboží a k němu dárková předplatná, pokud
+     * kód platí i na ně (applies_to_gift_subscriptions). Poukazy se nezlevňují nikdy,
+     * volající je přičte k součtům až potom stejně jako dárky, na které kód neplatí.
+     *
+     * @param  array  $items  Fyzické položky s 'total' a 'vat_rate'
+     * @param  array<string, array<string, mixed>>  $giftLines  Řádky dárkového košíku (klíč = id řádku)
+     * @return array Výsledek applyToOrder() a navíc 'gift_discounts' => [id řádku => podíl slevy]
+     */
+    public function applyToCheckout(Coupon $coupon, float $subtotal, float $shipping, float $discountableSubtotal, array $items, array $giftLines = []): array
+    {
+        $discountedGifts = $coupon->appliesToGiftSubscriptions()
+            ? array_filter($giftLines, fn ($line) => $line['type'] === \App\Models\GiftPurchase::TYPE_SUBSCRIPTION)
+            : [];
+
+        foreach ($discountedGifts as $line) {
+            $subtotal += $line['price'];
+            $discountableSubtotal += $line['price'];
+            $items[] = ['total' => $line['price'], 'vat_rate' => $line['vat_rate']];
+        }
+
+        $result = $this->applyToOrder($coupon, $subtotal, $shipping, $discountableSubtotal, $items);
+
+        // Podíl slevy na každém dárku podle ceny (u procentní slevy přesně to procento)
+        $result['gift_discounts'] = [];
+        foreach ($discountedGifts as $id => $line) {
+            $result['gift_discounts'][$id] = $discountableSubtotal > 0
+                ? round($result['discount'] * $line['price'] / $discountableSubtotal, 2)
+                : 0.0;
+        }
+
+        return $result;
     }
 
     /**

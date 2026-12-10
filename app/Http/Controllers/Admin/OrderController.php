@@ -217,8 +217,9 @@ class OrderController extends Controller
             }
             
             // Convert value to target currency if needed
-            // Deklarovaná hodnota zásilky bez dárků (certifikát se posílá e-mailem)
-            $value = ($order->total - $order->giftItemsTotal()) ?: 500;
+            // Deklarovaná hodnota zásilky bez dárků (certifikát se posílá e-mailem),
+            // dárky v ceně po slevě z kódu, aby jejich sleva nesnížila hodnotu balíku
+            $value = ($order->total - ($order->giftItemsTotal() - $order->giftDiscountTotal())) ?: 500;
             // Hodnota je v měně objednávky/předplatného (EUR z kavibox.com/.sk, Kč z kavi.cz),
             // Packeta ji chce v měně cílové země. Převod hrubým kurzem stačí pro pojištění.
             $sourceCurrency = strtoupper((string) ($order->currency ?: 'CZK'));

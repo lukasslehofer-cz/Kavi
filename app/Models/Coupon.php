@@ -23,6 +23,7 @@ class Coupon extends Model
         'subscription_discount_months',
         'allow_repeated_subscription_usage',
         'free_shipping',
+        'applies_to_gift_subscriptions',
         'is_gift_voucher',
         'gift_type',
         'min_order_value',
@@ -57,6 +58,7 @@ class Coupon extends Model
         'valid_from' => 'datetime',
         'valid_until' => 'datetime',
         'free_shipping' => 'boolean',
+        'applies_to_gift_subscriptions' => 'boolean',
         'is_gift_voucher' => 'boolean',
         'is_active' => 'boolean',
         'allow_repeated_subscription_usage' => 'boolean',
@@ -121,6 +123,18 @@ class Coupon extends Model
     public function isGiftSubscriptionCode(): bool
     {
         return $this->gift_type === GiftPurchase::TYPE_SUBSCRIPTION;
+    }
+
+    /**
+     * Sleva z objednávky se odečte i z dárkového předplatného v košíku (zapíná se
+     * u kódu v adminu). Kódy vzniklé z prodaného dárku na nákup dárku neplatí nikdy,
+     * dárkové poukazy se nezlevňují vůbec.
+     */
+    public function appliesToGiftSubscriptions(): bool
+    {
+        return $this->applies_to_gift_subscriptions
+            && $this->gift_type === null
+            && $this->discount_type_order !== 'none';
     }
 
     /**

@@ -204,6 +204,31 @@ class Order extends Model
         return (float) $this->items->where('is_gift', true)->sum('total');
     }
 
+    /**
+     * Kolik ze slevy objednávky připadlo na dárky (kód s applies_to_gift_subscriptions)
+     */
+    public function giftDiscountTotal(): float
+    {
+        return (float) $this->giftPurchases->sum('discount_amount');
+    }
+
+    /**
+     * Dárky, na které se kód objednávky nevztahoval: poukazy vždy, dárkové předplatné
+     * u kódu bez applies_to_gift_subscriptions. Do provize partnera se nepočítají.
+     */
+    public function giftItemsOutsideCouponTotal(): float
+    {
+        $discountedItemIds = $this->giftPurchases
+            ->whereNotNull('discount_amount')
+            ->pluck('order_item_id')
+            ->all();
+
+        return (float) $this->items
+            ->where('is_gift', true)
+            ->whereNotIn('id', $discountedItemIds)
+            ->sum('total');
+    }
+
     public function containsDigitalProducts(): bool
     {
         return $this->items->contains(fn ($item) => $item->is_gift || $item->product?->is_digital);

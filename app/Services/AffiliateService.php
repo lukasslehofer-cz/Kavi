@@ -116,8 +116,10 @@ class AffiliateService
         $currency = $order->currency ?? CurrencyHelper::stripeCode();
 
         // Vypočítej odměnu
-        // Dárky se do provize nepočítají (kupon se na ně nevztahuje)
-        $rewardAmount = $this->calculateOrderReward($coupon, $order->total - $order->giftItemsTotal(), $currency);
+        // Dárky, na které se kód nevztahoval, se do provize nepočítají (poukazy nikdy).
+        // Dárkové předplatné zlevněné kódem (applies_to_gift_subscriptions) se počítá
+        // v ceně po slevě – rozhodnutí z 10. 12. 2026.
+        $rewardAmount = $this->calculateOrderReward($coupon, $order->total - $order->giftItemsOutsideCouponTotal(), $currency);
 
         if ($rewardAmount <= 0) {
             return null;

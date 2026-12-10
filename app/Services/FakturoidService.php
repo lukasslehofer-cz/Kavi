@@ -273,8 +273,12 @@ class FakturoidService
                 // Dárkový voucher: 0% DPH (voucher je platební metoda, DPH zůstává na plné ceně)
                 // Běžná sleva: nejvyšší DPH sazba v objednávce (standardní praxe)
                 $isGiftVoucher = $order->coupon?->is_gift_voucher ?? false;
-                // Kupony se na dárky nevztahují, sazba slevy se proto bere jen z ostatních položek
-                $discountedItems = $order->items->where('is_gift', false);
+                // Sazba slevy se bere jen z položek, na které se kód vztahoval: zboží
+                // a dárkové předplatné zlevněné kódem (applies_to_gift_subscriptions)
+                $order->loadMissing('items.giftPurchase');
+                $discountedItems = $order->items->filter(
+                    fn ($item) => ! $item->is_gift || $item->giftPurchase?->discount_amount !== null
+                );
                 $discountVatRate = $isGiftVoucher ? 0 : (($discountedItems->isNotEmpty() ? $discountedItems : $order->items)->max('vat_rate') ?? 21);
                 $discountName = $isGiftVoucher
                     ? $this->getLocalizedText('gift_voucher', $orderCurrency, $invoiceLanguage)

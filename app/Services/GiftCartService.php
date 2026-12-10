@@ -96,19 +96,36 @@ class GiftCartService
     /**
      * Součty dárkových řádků s DPH podle sazby dárku
      *
+     * @param  array<string, array<string, mixed>>|null  $lines  Jen tyto řádky (null = celý košík)
      * @return array{total: float, vat: float, net: float}
      */
-    public function totals(): array
+    public function totals(?array $lines = null): array
     {
         $total = 0.0;
         $vat = 0.0;
 
-        foreach ($this->lines() as $line) {
+        foreach ($lines ?? $this->lines() as $line) {
             $total += $line['price'];
             $vat += VatHelper::calculateVat($line['price'], $line['vat_rate']);
         }
 
         return ['total' => round($total, 2), 'vat' => round($vat, 2), 'net' => round($total - $vat, 2)];
+    }
+
+    /**
+     * Součet dárkových předplatných v košíku (jen na ně může platit slevový kód)
+     */
+    public function subscriptionTotal(): float
+    {
+        $total = 0.0;
+
+        foreach ($this->lines() as $line) {
+            if ($line['type'] === GiftPurchase::TYPE_SUBSCRIPTION) {
+                $total += $line['price'];
+            }
+        }
+
+        return round($total, 2);
     }
 
     /**

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Services\CouponService;
+use App\Services\GiftCartService;
 use Illuminate\Http\Request;
 
 class CouponController extends Controller
 {
-    public function __construct(private CouponService $couponService)
-    {
+    public function __construct(
+        private CouponService $couponService,
+        private GiftCartService $giftCart
+    ) {
     }
 
     /**
@@ -42,7 +45,9 @@ class CouponController extends Controller
             $request->code,
             auth()->user(),
             $request->type,
-            $request->order_value
+            $request->order_value,
+            // Pokladna e-shopu posílá jen fyzické zboží, dárková předplatná se berou ze session
+            $request->type === 'order' ? $this->giftCart->subscriptionTotal() : null
         );
 
         if (!$result['valid']) {
