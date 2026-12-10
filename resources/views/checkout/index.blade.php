@@ -891,7 +891,12 @@
                             </a>
                         </div>
                         <p class="font-display text-lg text-dark-800 uppercase tracking-tight">{{ $appliedCoupon->code }}</p>
-                        <p class="text-xs uppercase tracking-widest text-olive-600 mt-1">{{ $appliedCoupon->getOrderDiscountDescription() }}</p>
+                        @if($appliedCoupon->hasOrderDiscount() || ($giftDiscountTotal ?? 0) <= 0)
+                            <p class="text-xs uppercase tracking-widest text-olive-600 mt-1">{{ $appliedCoupon->getOrderDiscountDescription() }}</p>
+                        @endif
+                        @if(($giftDiscountTotal ?? 0) > 0)
+                            <p class="text-xs uppercase tracking-widest text-olive-600 mt-1">{{ __('checkout.coupon.gift_discount', ['amount' => $appliedCoupon->getGiftSubscriptionDiscountDescription($giftDiscountTotal)]) }}</p>
+                        @endif
                         @if($couponGiftNote ?? null)
                             <p class="text-xs uppercase tracking-widest text-olive-500 mt-1">{{ $couponGiftNote }}</p>
                         @endif

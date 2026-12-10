@@ -66,12 +66,12 @@
                             <div class="text-sm space-y-1">
                                 @if($coupon->hasOrderDiscount())
                                     <div class="text-gray-900">📦 {{ $coupon->getOrderDiscountDescription() }}</div>
-                                    @if($coupon->appliesToGiftSubscriptions())
-                                        <div class="text-xs text-gray-500">i na dárkové předplatné</div>
-                                    @endif
                                 @endif
                                 @if($coupon->hasSubscriptionDiscount())
                                     <div class="text-gray-900">🔄 {{ $coupon->getSubscriptionDiscountDescription() }}</div>
+                                    @if($coupon->appliesToGiftSubscriptions())
+                                        <div class="text-xs text-gray-500">i na dárkové předplatné (1 měsíc)</div>
+                                    @endif
                                 @endif
                                 @if(!$coupon->hasOrderDiscount() && !$coupon->hasSubscriptionDiscount())
                                     <span class="text-gray-400">Žádná sleva</span>

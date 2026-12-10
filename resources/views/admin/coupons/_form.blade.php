@@ -124,19 +124,6 @@
                 @enderror
             </div>
         </div>
-
-        <div class="mt-4">
-            <label class="flex items-center cursor-pointer">
-                <input type="checkbox" name="applies_to_gift_subscriptions" id="applies_to_gift_subscriptions" value="1"
-                    {{ old('applies_to_gift_subscriptions', $coupon->applies_to_gift_subscriptions ?? false) ? 'checked' : '' }}
-                    class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500">
-                <span class="ml-2 text-sm font-medium text-gray-700">Platí i na dárkové předplatné</span>
-            </label>
-            <p class="text-xs text-gray-500 mt-1 ml-6">Sleva z objednávky (výše) se odečte i z ceny dárkového předplatného v košíku a dárek se započte do minimální hodnoty objednávky. Dárkové poukazy se nezlevňují nikdy. U partnerského kódu se dárek po slevě započte i do provize z objednávky.</p>
-            @error('applies_to_gift_subscriptions')
-            <p class="text-red-600 text-sm mt-1 ml-6">{{ $message }}</p>
-            @enderror
-        </div>
     </div>
 
     <!-- Sleva pro předplatné -->
@@ -202,6 +189,19 @@
                 <span class="ml-2 text-sm font-medium text-gray-700">Povolit opakované použití na předplatné</span>
             </label>
             <p class="text-xs text-gray-500 mt-1 ml-6">Uživatel může tento kupón použít i pokud již dříve využil jiný kupón na předplatné</p>
+        </div>
+
+        <div class="mt-4">
+            <label class="flex items-center cursor-pointer">
+                <input type="checkbox" name="applies_to_gift_subscriptions" id="applies_to_gift_subscriptions" value="1"
+                    {{ old('applies_to_gift_subscriptions', $coupon->applies_to_gift_subscriptions ?? false) ? 'checked' : '' }}
+                    class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500">
+                <span class="ml-2 text-sm font-medium text-gray-700">Platí i na dárkové předplatné</span>
+            </label>
+            <p class="text-xs text-gray-500 mt-1 ml-6">Z dárkového předplatného se odečte sleva za jeden měsíc: procento z ceny jednoho boxu, nebo pevná částka (nejvýš cena boxu). Počet měsíců se nepočítá. Jen jednou za objednávku, u dárku s nejdražším boxem. Dárkové poukazy se nezlevňují nikdy. U partnerského kódu se dárková předplatná započtou do provize z objednávky.</p>
+            @error('applies_to_gift_subscriptions')
+            <p class="text-red-600 text-sm mt-1 ml-6">{{ $message }}</p>
+            @enderror
         </div>
     </div>
 

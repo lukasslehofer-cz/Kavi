@@ -126,15 +126,28 @@ class Coupon extends Model
     }
 
     /**
-     * Sleva z objednávky se odečte i z dárkového předplatného v košíku (zapíná se
-     * u kódu v adminu). Kódy vzniklé z prodaného dárku na nákup dárku neplatí nikdy,
-     * dárkové poukazy se nezlevňují vůbec.
+     * Sleva na předplatné za jeden měsíc se odečte i z dárkového předplatného v košíku
+     * (zapíná se u kódu v adminu, jen jednou za objednávku). Kódy vzniklé z prodaného
+     * dárku na nákup dárku neplatí nikdy, dárkové poukazy se nezlevňují vůbec.
      */
     public function appliesToGiftSubscriptions(): bool
     {
         return $this->applies_to_gift_subscriptions
             && $this->gift_type === null
-            && $this->discount_type_order !== 'none';
+            && $this->discount_type_subscription !== 'none';
+    }
+
+    /**
+     * Popis slevy na dárkové předplatné v pokladně: procento, nebo skutečně odečtená
+     * částka (pevná sleva je omezená cenou boxu)
+     */
+    public function getGiftSubscriptionDiscountDescription(float $appliedDiscount): string
+    {
+        if ($this->discount_type_subscription === 'percentage') {
+            return "-{$this->discount_value_subscription}%";
+        }
+
+        return '-'.CurrencyHelper::formatAmount($appliedDiscount);
     }
 
     /**

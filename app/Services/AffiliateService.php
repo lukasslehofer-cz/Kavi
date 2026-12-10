@@ -117,8 +117,8 @@ class AffiliateService
 
         // Vypočítej odměnu
         // Dárky, na které se kód nevztahoval, se do provize nepočítají (poukazy nikdy).
-        // Dárkové předplatné zlevněné kódem (applies_to_gift_subscriptions) se počítá
-        // v ceně po slevě – rozhodnutí z 10. 12. 2026.
+        // Dárková předplatná u kódu s applies_to_gift_subscriptions se počítají v ceně
+        // po slevě, i ta bez slevy (sleva jde jen na jeden dárek) – rozhodnutí z 10. 12. 2026.
         $rewardAmount = $this->calculateOrderReward($coupon, $order->total - $order->giftItemsOutsideCouponTotal(), $currency);
 
         if ($rewardAmount <= 0) {

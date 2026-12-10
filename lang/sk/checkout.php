@@ -167,6 +167,7 @@ return [
         'not_for_orders' => 'Tento kupón nie je možné použiť na jednorazové objednávky.',
         'not_for_subscriptions' => 'Tento kupón nie je možné použiť na predplatné.',
         'not_for_gifts' => 'Tento kód nie je možné použiť na darčekové predplatné.',
+        'gift_discount' => 'Darčekové predplatné: :amount na jeden box',
         'gifts_excluded' => 'Na darčeky v košíku sa tento kód nevzťahuje.',
         'vouchers_excluded' => 'Na darčekové poukážky sa zľava nevzťahuje.',
         'subscription_already_used' => 'Zľavový kód na predplatné je možné použiť len raz. Zľavu na predplatné ste už v minulosti využili.',

@@ -114,7 +114,7 @@ class CouponController extends Controller
     }
 
     /**
-     * Sleva na dárkové předplatné se bere ze slevy z objednávky, bez ní příznak nedává smysl
+     * Sleva na dárkové předplatné se bere ze slevy na předplatné, bez ní příznak nedává smysl
      */
     private function appliesToGiftSubscriptions(Request $request): bool
     {
@@ -122,9 +122,9 @@ class CouponController extends Controller
             return false;
         }
 
-        if ($request->input('discount_type_order') === 'none') {
+        if ($request->input('discount_type_subscription') === 'none') {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'applies_to_gift_subscriptions' => 'Na dárkové předplatné jde jen sleva z objednávky – nastavte ji výše.',
+                'applies_to_gift_subscriptions' => 'Na dárkové předplatné se odečítá sleva na předplatné – nastavte ji výše.',
             ]);
         }
 

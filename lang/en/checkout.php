@@ -167,6 +167,7 @@ return [
         'not_for_orders' => 'This coupon cannot be used for one-time orders.',
         'not_for_subscriptions' => 'This coupon cannot be used for subscriptions.',
         'not_for_gifts' => 'This code cannot be used for gift subscriptions.',
+        'gift_discount' => 'Gift subscription: :amount on one box',
         'gifts_excluded' => 'This code does not apply to the gifts in your cart.',
         'vouchers_excluded' => 'The discount does not apply to gift vouchers.',
         'subscription_already_used' => 'A subscription discount code can only be used once. You have already used a subscription discount in the past.',

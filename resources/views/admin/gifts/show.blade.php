@@ -25,7 +25,7 @@
                 <div class="flex justify-between gap-4"><dt class="text-gray-500">Věnování</dt><dd class="text-right">{{ $gift->note ?: '–' }}</dd></div>
                 @if($gift->isSubscription())
                 <div class="flex justify-between gap-4"><dt class="text-gray-500">Box</dt><dd>{{ $gift->boxLabel('cs') }}, {{ $gift->months }} měsíců</dd></div>
-                @if($gift->discount_amount !== null)
+                @if($gift->discount_amount > 0)
                 <div class="flex justify-between gap-4"><dt class="text-gray-500">Sleva z kódu</dt><dd>−{{ \App\Helpers\CurrencyHelper::formatByCurrency((float) $gift->discount_amount, $gift->currency, 2) }}{{ $gift->order?->coupon_code ? ' ('.$gift->order->coupon_code.')' : '' }}</dd></div>
                 @endif
                 @else

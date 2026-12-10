@@ -273,23 +273,39 @@ class FakturoidService
                 // Dárkový voucher: 0% DPH (voucher je platební metoda, DPH zůstává na plné ceně)
                 // Běžná sleva: nejvyšší DPH sazba v objednávce (standardní praxe)
                 $isGiftVoucher = $order->coupon?->is_gift_voucher ?? false;
-                // Sazba slevy se bere jen z položek, na které se kód vztahoval: zboží
-                // a dárkové předplatné zlevněné kódem (applies_to_gift_subscriptions)
-                $order->loadMissing('items.giftPurchase');
-                $discountedItems = $order->items->filter(
-                    fn ($item) => ! $item->is_gift || $item->giftPurchase?->discount_amount !== null
-                );
-                $discountVatRate = $isGiftVoucher ? 0 : (($discountedItems->isNotEmpty() ? $discountedItems : $order->items)->max('vat_rate') ?? 21);
-                $discountName = $isGiftVoucher
+                $discountName = ($isGiftVoucher
                     ? $this->getLocalizedText('gift_voucher', $orderCurrency, $invoiceLanguage)
-                    : $this->getLocalizedText('discount', $orderCurrency, $invoiceLanguage);
-                $lines[] = [
-                    'name' => $discountName.($order->coupon_code ? ' ('.$order->coupon_code.')' : ''),
-                    'quantity' => '1',
-                    'unit_name' => $unitName,
-                    'unit_price' => (string) (-$order->discount_amount),
-                    'vat_rate' => (string) $discountVatRate,
-                ];
+                    : $this->getLocalizedText('discount', $orderCurrency, $invoiceLanguage))
+                    .($order->coupon_code ? ' ('.$order->coupon_code.')' : '');
+
+                // Sleva na dárkovém předplatném (applies_to_gift_subscriptions) má vlastní
+                // řádek se sazbou dárku. U voucheru zůstává celá sleva v jednom řádku s 0 %.
+                $order->loadMissing('items.giftPurchase');
+                $discountedGiftItems = $order->items->filter(fn ($item) => $item->is_gift && $item->giftPurchase?->discount_amount > 0);
+                $giftDiscount = (! $isGiftVoucher && $discountedGiftItems->isNotEmpty()) ? round($order->giftDiscountTotal(), 2) : 0.0;
+                if ($giftDiscount > 0) {
+                    $lines[] = [
+                        'name' => $discountName,
+                        'quantity' => '1',
+                        'unit_name' => $unitName,
+                        'unit_price' => (string) (-$giftDiscount),
+                        'vat_rate' => (string) $discountedGiftItems->max('vat_rate'),
+                    ];
+                }
+
+                // Zbytek slevy: nejvyšší sazba zboží (kupony z objednávky se na dárky nevztahují)
+                $restDiscount = round($order->discount_amount - $giftDiscount, 2);
+                if ($restDiscount > 0) {
+                    $discountedItems = $order->items->where('is_gift', false);
+                    $discountVatRate = $isGiftVoucher ? 0 : (($discountedItems->isNotEmpty() ? $discountedItems : $order->items)->max('vat_rate') ?? 21);
+                    $lines[] = [
+                        'name' => $discountName,
+                        'quantity' => '1',
+                        'unit_name' => $unitName,
+                        'unit_price' => (string) (-$restDiscount),
+                        'vat_rate' => (string) $discountVatRate,
+                    ];
+                }
             }
 
             // Create invoice data

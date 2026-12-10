@@ -236,6 +236,7 @@ class CheckoutController extends Controller
         // a bez dopravy. Mezisoučet obsahuje všechny dárky v plné ceně.
         $couponGiftNote = null;
         $zeroTotalNotice = null;
+        $giftDiscountTotal = array_sum($giftDiscounts);
         if (! empty($giftItems)) {
             $subtotal += $this->giftCart->totals()['total'];
             $giftsOutsideCoupon = array_diff_key($giftItems, $giftDiscounts);
@@ -341,6 +342,7 @@ class CheckoutController extends Controller
             'giftItems',
             'physicalSubtotal',
             'giftSubscriptionTotal',
+            'giftDiscountTotal',
             'giftCouponNotice',
             'couponGiftNote',
             'zeroTotalNotice'

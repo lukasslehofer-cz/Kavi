@@ -62,18 +62,22 @@ class CouponService
             return ['valid' => false, 'message' => __('checkout.coupon.user_limit')];
         }
 
-        // Dárkové předplatné v košíku: kód s příznakem ho započte do hodnoty objednávky
-        // (minimální hodnota, pevná sleva). Bez příznaku a bez jiného zboží není co zlevnit.
+        // Dárkové předplatné v košíku: kód s příznakem z něj odečte měsíční slevu na
+        // předplatné a dárek se započte do minimální hodnoty objednávky. Sleva z objednávky
+        // platí dál jen na zboží. Bez příznaku a bez jiného zboží není co zlevnit.
+        $physicalValue = $orderValue;
+        $giftApplies = $type === 'order' && $giftSubscriptionValue > 0 && $coupon->appliesToGiftSubscriptions();
+
         if ($type === 'order' && $giftSubscriptionValue > 0) {
-            if ($coupon->appliesToGiftSubscriptions()) {
+            if ($giftApplies) {
                 $orderValue = ($orderValue ?? 0) + $giftSubscriptionValue;
             } elseif (! $orderValue) {
                 return ['valid' => false, 'message' => __('checkout.coupon.not_for_gifts'), 'reason' => 'not_for_gifts'];
             }
         }
 
-        // Kontrola typu kupónu
-        if ($type === 'order' && ! $coupon->hasOrderDiscount()) {
+        // Kontrola typu kupónu (kód jen se slevou na předplatné projde, když zlevní dárek)
+        if ($type === 'order' && ! $coupon->hasOrderDiscount() && ! $giftApplies) {
             return ['valid' => false, 'message' => __('checkout.coupon.not_for_orders')];
         }
 
@@ -104,9 +108,12 @@ class CouponService
         // Kontrola, zda pevná sleva nepřesahuje hodnotu košíku
         if ($orderValue !== null) {
             $fixedDiscountValue = null;
+            $comparedValue = $orderValue;
 
-            if ($type === 'order' && $coupon->discount_type_order === 'fixed') {
+            // Sleva z objednávky jde jen na zboží (dárek má vlastní měsíční slevu)
+            if ($type === 'order' && $coupon->discount_type_order === 'fixed' && $physicalValue > 0) {
                 $fixedDiscountValue = $coupon->getOrderDiscountValue();
+                $comparedValue = $physicalValue;
             } elseif ($type === 'subscription' && $coupon->discount_type_subscription === 'fixed') {
                 $fixedDiscountValue = $coupon->getSubscriptionDiscountValue();
             }
@@ -114,12 +121,12 @@ class CouponService
             // Dárkový poukaz na předplatné musí být ostře menší než první platba: platba
             // se zakládá přes Stripe s uložením karty a 0 Kč tam projít nemůže
             $exceeds = $type === 'subscription' && $coupon->gift_type === \App\Models\GiftPurchase::TYPE_VOUCHER
-                ? $fixedDiscountValue !== null && $fixedDiscountValue >= $orderValue
-                : $fixedDiscountValue !== null && $fixedDiscountValue > $orderValue;
+                ? $fixedDiscountValue !== null && $fixedDiscountValue >= $comparedValue
+                : $fixedDiscountValue !== null && $fixedDiscountValue > $comparedValue;
 
             if ($exceeds) {
                 $formattedDiscount = \App\Helpers\CurrencyHelper::formatAmount($fixedDiscountValue);
-                $formattedTotal = \App\Helpers\CurrencyHelper::formatAmount($orderValue);
+                $formattedTotal = \App\Helpers\CurrencyHelper::formatAmount($comparedValue);
 
                 return [
                     'valid' => false,
@@ -224,34 +231,64 @@ class CouponService
     }
 
     /**
-     * Kupón v pokladně e-shopu: fyzické zboží a k němu dárková předplatná, pokud
-     * kód platí i na ně (applies_to_gift_subscriptions). Poukazy se nezlevňují nikdy,
-     * volající je přičte k součtům až potom stejně jako dárky, na které kód neplatí.
+     * Kupón v pokladně e-shopu. Zboží dostane slevu z objednávky jako dosud. Dárková
+     * předplatná jen u kódu s applies_to_gift_subscriptions: jednou za objednávku se
+     * odečte sleva na předplatné za jeden měsíc (z ceny jednoho boxu), a to u dárku
+     * s nejdražším boxem. Poukazy se nezlevňují nikdy, volající je přičte k součtům
+     * až potom stejně jako dárky, na které kód neplatí.
      *
      * @param  array  $items  Fyzické položky s 'total' a 'vat_rate'
      * @param  array<string, array<string, mixed>>  $giftLines  Řádky dárkového košíku (klíč = id řádku)
-     * @return array Výsledek applyToOrder() a navíc 'gift_discounts' => [id řádku => podíl slevy]
+     * @return array Výsledek applyToOrder() a navíc 'gift_discounts' => [id řádku => sleva]
+     *               se všemi dárkovými předplatnými, na která kód platí (ostatní mají 0)
      */
     public function applyToCheckout(Coupon $coupon, float $subtotal, float $shipping, float $discountableSubtotal, array $items, array $giftLines = []): array
     {
-        $discountedGifts = $coupon->appliesToGiftSubscriptions()
+        $result = ! empty($items)
+            ? $this->applyToOrder($coupon, $subtotal, $shipping, $discountableSubtotal, $items)
+            : [
+                'discount' => 0.0,
+                'subtotal' => 0.0,
+                'shipping' => $shipping,
+                'total' => $shipping,
+                'total_without_vat' => 0.0,
+                'vat' => 0.0,
+                'free_shipping' => false,
+                'is_gift_voucher' => $coupon->is_gift_voucher,
+            ];
+        $result['gift_discounts'] = [];
+
+        $giftSubscriptions = $coupon->appliesToGiftSubscriptions()
             ? array_filter($giftLines, fn ($line) => $line['type'] === \App\Models\GiftPurchase::TYPE_SUBSCRIPTION)
             : [];
 
-        foreach ($discountedGifts as $line) {
-            $subtotal += $line['price'];
-            $discountableSubtotal += $line['price'];
-            $items[] = ['total' => $line['price'], 'vat_rate' => $line['vat_rate']];
+        if (empty($giftSubscriptions)) {
+            return $result;
         }
 
-        $result = $this->applyToOrder($coupon, $subtotal, $shipping, $discountableSubtotal, $items);
+        // Sleva jen jednou za objednávku: u dárku s nejdražším boxem
+        $boxPrice = fn ($line) => $line['price'] / max(1, (int) $line['months']);
+        $discountedId = null;
+        foreach ($giftSubscriptions as $id => $line) {
+            if ($discountedId === null || $boxPrice($line) > $boxPrice($giftSubscriptions[$discountedId])) {
+                $discountedId = $id;
+            }
+        }
 
-        // Podíl slevy na každém dárku podle ceny (u procentní slevy přesně to procento)
-        $result['gift_discounts'] = [];
-        foreach ($discountedGifts as $id => $line) {
-            $result['gift_discounts'][$id] = $discountableSubtotal > 0
-                ? round($result['discount'] * $line['price'] / $discountableSubtotal, 2)
+        foreach ($giftSubscriptions as $id => $line) {
+            $discount = $id === $discountedId
+                ? round(min($coupon->calculateSubscriptionDiscount($boxPrice($line)), $line['price']), 2)
                 : 0.0;
+            $paid = $line['price'] - $discount;
+            // Dárkový voucher je platební metoda: DPH z plné ceny
+            $vatBase = $coupon->is_gift_voucher ? $line['price'] : $paid;
+
+            $result['gift_discounts'][$id] = $discount;
+            $result['discount'] += $discount;
+            $result['subtotal'] += $paid;
+            $result['total'] += $paid;
+            $result['total_without_vat'] += VatHelper::calculateNet($vatBase, $line['vat_rate']);
+            $result['vat'] += VatHelper::calculateVat($vatBase, $line['vat_rate']);
         }
 
         return $result;
