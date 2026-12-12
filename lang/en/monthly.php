@@ -24,7 +24,7 @@ return [
     'roasteries' => [
         'heading' => '{0} Roasters of the Month|{1} Roaster of the Month|[2,*] Roasters of the Month',
         'subheading' => '{0} This time we selected coffees from these exceptional roasters|{1} This time we selected coffees from this exceptional roaster|[2,*] This time we selected coffees from these exceptional roasters',
-        'more_about' => 'More about roaster',
+        'more_about' => 'More about the roastery',
     ],
 
     // Coffees of the month and the coffee detail modal

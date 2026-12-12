@@ -56,7 +56,7 @@ return [
         'heading_line2' => 'roasters',
         'intro' => 'We work with the best roasters from all over Europe. Quality, tradition and love for coffee.',
         'coffee_count' => '{1} :count coffee|[0,*] :count coffees',
-        'more_about' => 'More about roaster',
+        'more_about' => 'More about the roastery',
         'empty_heading' => 'No roasters',
         'empty_country' => 'We have no roasters from :country. Try selecting another country.',
         'empty_text' => 'We currently have no roasters available.',

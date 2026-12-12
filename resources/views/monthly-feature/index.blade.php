@@ -93,7 +93,7 @@
                             </p>
                             @endif
 
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-4">
                                 <a href="{{ localizedRoute('roasteries.show', $roastery) }}" 
                                    class="group/link inline-flex items-center gap-2 text-dark-800 text-sm uppercase tracking-widest hover:text-primary-500 transition-colors">
                                     <span>{{ __('monthly.roasteries.more_about') }}</span>
