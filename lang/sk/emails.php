@@ -488,7 +488,7 @@ return [
     // Pause Ending Reminder
     'pause_ending_reminder' => [
         'subject' => 'Po pauze príde :month box: :roasteries',
-        'subject_month' => 'Pauza končí, ďalší box príde :date',
+        'subject_month' => 'Pauza končí, ďalší box odosielame do :date',
         'subject_generic' => 'Vaša pauza čoskoro končí',
         'title' => 'Po pauze príde :month box',
         'title_generic' => 'Vaša pauza čoskoro končí',
@@ -500,11 +500,12 @@ return [
         'deadline' => 'Predĺžiť pauzu alebo zmeniť box sa dá do :date',
     ],
 
-    // Blok "čo príde v boxe" + platba + akcie, spoločný pre upomienku platby a koniec pauzy
+    // Pražiarne mesiaca + predplatné + platba + akcie, spoločné pre upomienku platby a koniec pauzy
     'upcoming_box' => [
         'and' => 'a',
-        'contents_label' => 'Vo vašom boxe',
-        'lineup' => 'V :month boxe budú kávy z pražiarní :roasteries. Konkrétne kávy ešte ladíme.',
+        'contents_label' => 'Pražiarne mesiaca',
+        // Nesľubovať kávu od všetkých pražiarní: box s 2 baleniami ich mať všetky nemusí
+        'set_note' => 'V :month boxe posielame kávy z týchto pražiarní. Dostanete z nich sadu podľa svojej objednávky: typ kávy a počet balení nájdete nižšie.',
         'pending' => 'Kávy do ďalšieho boxu práve vyberáme.',
         'payment_label' => 'Platba',
         'payment_date' => 'Dátum platby',
@@ -602,9 +603,10 @@ return [
         'subject' => ':Month box: :roasteries',
         'subject_month' => ':Month box sa blíži',
         'subject_generic' => 'Blíži sa platba predplatného',
-        'title' => 'Čo príde v :month boxe',
+        'title' => 'Čo vás čaká v :month boxe',
         'title_generic' => 'Blíži sa platba predplatného',
-        'subtitle' => 'Odosielame :date',
+        // "do": boxy väčšinou odchádzajú o deň až dva skôr, než je dátum rozosielky
+        'subtitle' => 'Odosielame do :date',
         'subtitle_generic' => 'Platba za ďalší box',
         'pause' => 'Preskočiť tento box',
         // Bez bodky na konci: dátum "14. 12." už bodkou končí

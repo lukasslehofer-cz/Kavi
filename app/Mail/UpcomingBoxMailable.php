@@ -5,6 +5,7 @@ namespace App\Mail;
 use App\Helpers\CurrencyHelper;
 use App\Helpers\DateFormat;
 use App\Helpers\SubscriptionPricing;
+use App\Helpers\SubscriptionSummary;
 use App\Models\Subscription;
 use App\Services\EmailService;
 use App\Services\SubscriptionBoxPreview;
@@ -12,8 +13,9 @@ use App\Services\SubscriptionConfigurationService;
 use Carbon\Carbon;
 
 /**
- * Společný základ připomínek, které začínají obsahem dalšího boxu: upomínka platby
- * a konec pauzy. Nejdřív co přijde, pod tím platba a odkazy na přeskočení a změnu.
+ * Společný základ připomínek, které začínají dalším boxem: upomínka platby a konec
+ * pauzy. Nejdřív pražírny měsíce (pro všechny stejné), pod nimi varianta předplatného,
+ * platba a odkazy na přeskočení a změnu.
  *
  * Odkazy vedou do účtu (zákazník se přihlásí a přistane rovnou na akci), proto
  * nejsou podepsané.
@@ -44,12 +46,12 @@ abstract class UpcomingBoxMailable extends LocalizedMailable
     }
 
     /**
-     * Je známý obsah boxu (aspoň pražírny měsíce)? Podle toho se loguje, že chybí
-     * zadat kávy dalšího měsíce.
+     * Jsou zadané pražírny měsíce? Podle toho se loguje, že je pro další měsíc chybí
+     * vyplnit.
      */
     public function hasKnownBoxContents(): bool
     {
-        return ($this->box()['source'] ?? null) !== null;
+        return ! empty($this->box()['roasteries']);
     }
 
     protected function box(): ?array
@@ -82,7 +84,7 @@ abstract class UpcomingBoxMailable extends LocalizedMailable
     }
 
     /**
-     * "A, B a C" - pražírny boxu do předmětu a do věty o pražírnách měsíce
+     * "A, B a C" - pražírny měsíce do předmětu
      */
     protected function roasteryNames(): string
     {
@@ -103,12 +105,15 @@ abstract class UpcomingBoxMailable extends LocalizedMailable
 
         $roasteries = collect($box['roasteries'] ?? [])->map(fn (array $roastery) => $roastery + [
             'url' => $roastery['slug'] ? $this->mailUrl('roasteries.show', ['roastery' => $roastery['slug']]) : null,
+            // Ne asset(): doména musí být podle příjemce, ne podle requestu nebo APP_URL
+            'image_url' => $roastery['image'] ? $this->siteUrl.'/'.ltrim($roastery['image'], '/') : null,
         ])->all();
 
         return [
-            'boxSource' => $box['source'] ?? null,
             'roasteries' => $roasteries,
-            'roasteryNames' => $this->roasteryNames(),
+            // Typ kávy, počet balení, frekvence a výdejní místo - jediná část e-mailu
+            // (vedle platby), která se mezi zákazníky liší
+            'summaryRows' => SubscriptionSummary::rows($this->subscription, $this->emailLocale),
             'monthAdjective' => $this->boxMonth('adjective'),
             'monthLocative' => $this->boxMonth('adjective_locative'),
             'shipmentDate' => $box ? DateFormat::dayMonth($box['shipment_date'], $this->emailLocale) : null,

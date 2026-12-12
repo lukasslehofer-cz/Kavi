@@ -1,11 +1,11 @@
 {{--
     Upomínka tři dny před stržením platby (App\Mail\UpcomingPaymentReminder).
-    Pořadí: co přijde v boxu, platba, přeskočení a změna.
+    Pořadí: pražírny měsíce, varianta předplatného, platba, přeskočení a změna.
 --}}
 @extends('emails.layouts.kavi')
 
-{{-- Nadpis "Co přijde v boxu" jen když pod ním obsah opravdu je --}}
-@section('title', $boxSource
+{{-- Nadpis "Co vás čeká v boxu" jen když pod ním pražírny opravdu jsou --}}
+@section('title', $roasteries
     ? __('emails.upcoming_payment.title', ['month' => $monthLocative], $locale)
     : __('emails.upcoming_payment.title_generic', [], $locale))
 

@@ -72,7 +72,7 @@ class SendPaymentReminders extends Command
                 $this->info("✓ Sent reminder to {$email} for subscription #{$subscription->id}");
                 $sentCount++;
 
-                // E-mail začíná obsahem boxu - bez vyplněných káv měsíce odejde jen s platbou
+                // E-mail začíná pražírnami měsíce - bez nich odejde jen s předplatným a platbou
                 if (! $reminder->hasKnownBoxContents()) {
                     $withoutContents++;
                 }
@@ -91,7 +91,7 @@ class SendPaymentReminders extends Command
         $this->info("Summary:");
         $this->info("- Emails sent: {$sentCount}");
         if ($withoutContents > 0) {
-            $this->warn("- Sent without box contents (coffees for that month are not set in admin): {$withoutContents}");
+            $this->warn("- Sent without box contents (roasteries for that month are not set in admin): {$withoutContents}");
         }
         if ($failedCount > 0) {
             $this->warn("- Failed: {$failedCount}");

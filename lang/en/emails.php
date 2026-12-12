@@ -488,7 +488,7 @@ return [
     // Pause Ending Reminder
     'pause_ending_reminder' => [
         'subject' => 'After your pause: :month box with :roasteries',
-        'subject_month' => 'Your pause is ending, next box ships :date',
+        'subject_month' => 'Your pause is ending, next box ships by :date',
         'subject_generic' => 'Your Pause Is Ending Soon',
         'title' => 'Your :month box comes after the pause',
         'title_generic' => 'Your Pause Is Ending Soon',
@@ -499,11 +499,12 @@ return [
         'deadline' => 'You can extend the pause or change your box until :date.',
     ],
 
-    // "What's in the box" + payment + actions, shared by the payment reminder and the pause-ending reminder
+    // Roasteries of the month + subscription + payment + actions, shared by the payment reminder and the pause-ending reminder
     'upcoming_box' => [
         'and' => 'and',
-        'contents_label' => 'In your box',
-        'lineup' => 'Your :month box will feature coffees from :roasteries. We are still finalising the exact coffees.',
+        'contents_label' => 'Roasteries of the month',
+        // Do not promise a coffee from every roastery: a 2-bag box may not include them all
+        'set_note' => 'The :month box features coffees from these roasteries. You will get a set based on your order: see the coffee type and number of bags below.',
         'pending' => 'We are still choosing the coffees for your next box.',
         'payment_label' => 'Payment',
         'payment_date' => 'Payment date',
@@ -601,9 +602,10 @@ return [
         'subject' => ':Month box: :roasteries',
         'subject_month' => 'Your :month box is coming up',
         'subject_generic' => 'Upcoming Subscription Payment',
-        'title' => 'What\'s in your :month box',
+        'title' => 'What\'s in the :month box',
         'title_generic' => 'Upcoming Subscription Payment',
-        'subtitle' => 'Shipping :date',
+        // "by": boxes usually leave a day or two before the shipment date
+        'subtitle' => 'Shipping by :date',
         'subtitle_generic' => 'Payment for your next box',
         'pause' => 'Skip this box',
         'deadline' => 'You can skip or change this box until :date.',

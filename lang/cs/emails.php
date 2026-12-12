@@ -488,7 +488,7 @@ return [
     // Pause Ending Reminder
     'pause_ending_reminder' => [
         'subject' => 'Po pauze přijde :month box: :roasteries',
-        'subject_month' => 'Pauza končí, další box přijde :date',
+        'subject_month' => 'Pauza končí, další box rozesíláme do :date',
         'subject_generic' => 'Vaše pauza brzy končí',
         'title' => 'Po pauze přijde :month box',
         'title_generic' => 'Vaše pauza brzy končí',
@@ -500,11 +500,12 @@ return [
         'deadline' => 'Prodloužit pauzu nebo změnit box jde do :date',
     ],
 
-    // Blok "co přijde v boxu" + platba + akce, společný upomínce platby a konci pauzy
+    // Pražírny měsíce + předplatné + platba + akce, společné upomínce platby a konci pauzy
     'upcoming_box' => [
         'and' => 'a',
-        'contents_label' => 'Ve vašem boxu',
-        'lineup' => 'V :month boxu budou kávy z pražíren :roasteries. Konkrétní kávy ještě ladíme.',
+        'contents_label' => 'Pražírny měsíce',
+        // Neslibovat kávu od všech pražíren: box se 2 balíčky je mít všechny nemusí
+        'set_note' => 'V :month boxu rozesíláme kávy z těchto pražíren. Dostanete z nich sadu podle své objednávky: typ kávy a počet balení najdete níže.',
         'pending' => 'Kávy do dalšího boxu právě vybíráme.',
         'payment_label' => 'Platba',
         'payment_date' => 'Datum platby',
@@ -602,9 +603,10 @@ return [
         'subject' => ':Month box: :roasteries',
         'subject_month' => ':Month box se blíží',
         'subject_generic' => 'Blíží se platba předplatného',
-        'title' => 'Co přijde v :month boxu',
+        'title' => 'Co vás čeká v :month boxu',
         'title_generic' => 'Blíží se platba předplatného',
-        'subtitle' => 'Rozesíláme :date',
+        // "do": boxy většinou odcházejí o den až dva dřív, než je datum rozesílky
+        'subtitle' => 'Rozesíláme do :date',
         'subtitle_generic' => 'Platba za další box',
         'pause' => 'Přeskočit tento box',
         // Bez tečky na konci: datum "14. 12." už tečkou končí
