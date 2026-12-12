@@ -13,8 +13,8 @@ abstract class LocalizedMailable extends Mailable
     use Queueable, SerializesModels;
 
     /**
-     * The locale for this email (cs or en)
-     * Note: Named $emailLocale to avoid conflict with Laravel 11's Mailable::$locale
+     * The locale for this email (cs, en or sk)
+     * Note: Mailable::$locale is kept in sync by setLocale(), always set both through it
      */
     public string $emailLocale;
 
@@ -48,6 +48,12 @@ abstract class LocalizedMailable extends Mailable
     protected function setLocale(string $locale): void
     {
         $this->emailLocale = $locale;
+
+        // Laravel podle $locale přepne app()->getLocale() na dobu send() a render() a pak
+        // ho vždy vrátí. Bez toho by ceny (CurrencyHelper) a překládané názvy z modelů
+        // v mailu z cronu nebo z administrace vyšly v jazyce aplikace, ne příjemce.
+        $this->locale = $locale;
+
         $this->siteName = EmailService::getSiteName($locale);
         $this->contactEmail = EmailService::getContactEmail($locale);
         $this->mailer = EmailService::getMailer($locale);
