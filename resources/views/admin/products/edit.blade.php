@@ -164,7 +164,7 @@
                 <p class="text-red-600 text-sm mt-1">{{ $message }}</p>
                 @enderror
                 <p class="text-xs text-gray-600 mt-1">
-                    Volitelný obrázek ve formátu PNG/JPG pro Facebook feed. Min. 500x500 px. Pokud není nahrán, použije se obrázek pro Google, případně hlavní fotka z galerie.
+                    Volitelný obrázek ve formátu PNG/JPG pro Facebook feed webu kavi.cz. Čtverec 1:1, ideálně 1500x1500 px (min. 500x500 px) – obrázek na výšku Facebook ořízne. Pokud není nahrán, použije se obrázek pro Google, případně hlavní fotka z galerie. Feedy kavibox.com a kavibox.sk tento obrázek nepoužívají, může tedy obsahovat český text.
                 </p>
             </div>
 

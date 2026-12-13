@@ -110,7 +110,9 @@ class FacebookCatalogFeedController extends Controller
         $this->addGoogleElement($dom, $item, 'link', $baseUrl . $productPath);
 
         // g:image_link - Use dedicated Facebook image (PNG/JPG) if available, then the Google image, then main image
-        $mainImage = $product->facebook_image ?? $product->google_image ?? $product->image;
+        // Facebook obrázek bývá vizuál s českým textem, proto jen na českém webu; ostatní berou čistou fotku
+        $facebookImage = $locale === Site::PRIMARY_LOCALE ? $product->facebook_image : null;
+        $mainImage = $facebookImage ?? $product->google_image ?? $product->image;
         if ($mainImage) {
             $imageUrl = $this->getAbsoluteImageUrl($mainImage, $baseUrl);
             $this->addGoogleElement($dom, $item, 'image_link', $imageUrl);
