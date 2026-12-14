@@ -5,6 +5,28 @@ import { initCountdowns } from './components/countdown';
 import { initGiftPreview } from './components/gift-preview';
 import { initGiftRedeem } from './components/gift-redeem';
 
+// Pixel startuje s fbq('consent', 'revoke') v layoutu; grant odešle události z fronty.
+// Grant zavolaný před načtením fbevents.js pixel ignoruje a události vracejících se
+// návštěvníků by se ztratily, proto počká na načtení skriptu. Platí poslední volba.
+let pixelConsent = null;
+
+function applyPixelConsent(marketingAccepted) {
+    if (typeof window.fbq !== 'function') {
+        return;
+    }
+
+    const alreadyWaiting = pixelConsent !== null;
+    pixelConsent = marketingAccepted ? 'grant' : 'revoke';
+
+    // callMethod doplní až načtený fbevents.js
+    if (window.fbq.callMethod) {
+        window.fbq('consent', pixelConsent);
+    } else if (!alreadyWaiting) {
+        document.querySelector('script[src*="/fbevents.js"]')
+            ?.addEventListener('load', () => window.fbq('consent', pixelConsent), { once: true });
+    }
+}
+
 // Souhlas z cookie lišty -> Google Consent Mode v2 a Meta pixel
 function applyConsent(analyticsAccepted, marketingAccepted) {
     window.dataLayer = window.dataLayer || [];
@@ -17,10 +39,7 @@ function applyConsent(analyticsAccepted, marketingAccepted) {
         'ad_personalization': marketingAccepted ? 'granted' : 'denied'
     });
 
-    // Pixel startuje s fbq('consent', 'revoke') v layoutu; grant odešle události z fronty
-    if (typeof window.fbq === 'function') {
-        window.fbq('consent', marketingAccepted ? 'grant' : 'revoke');
-    }
+    applyPixelConsent(marketingAccepted);
 }
 
 function updateGoogleConsent() {
