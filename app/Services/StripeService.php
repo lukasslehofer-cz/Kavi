@@ -3153,6 +3153,23 @@ class StripeService
     }
 
     /**
+     * Stripe idempotency klíč pro stržení platby předplatného.
+     *
+     * Jeden klíč = jeden pokus: billing cyklus (next_billing_date) + počet zaznamenaných
+     * neúspěchů v něm. Opakování téhož pokusu (síťová chyba v cronu, znovuspuštění
+     * ručního příkazu) jde pod stejným klíčem a Stripe vrátí tentýž PaymentIntent místo
+     * druhého stržení. Další pokus po zamítnutí karty (handleSubscriptionPaymentFailure
+     * zvýší payment_failure_count) dostane nový klíč – se starým by Stripe ještě 24 h
+     * vracel původní zamítnutí a k bance by se pokus vůbec nedostal.
+     */
+    public function subscriptionChargeIdempotencyKey(Subscription $subscription): string
+    {
+        return 'sub_charge_'.$subscription->id.'_'
+            .($subscription->next_billing_date?->format('Ymd') ?? today()->format('Ymd'))
+            .'_f'.(int) $subscription->payment_failure_count;
+    }
+
+    /**
      * Charge subscription payment using saved payment method
      * This is the core method for custom billing cycle management
      *
@@ -3211,14 +3228,12 @@ class StripeService
                 'stripe_unit_amount' => $unitAmount,
             ]);
 
-            // Idempotency key stabilní pro daný billing cyklus předplatného.
-            // Zabrání dvojímu STRŽENÍ při retry (network error v cronu / rollback po capture):
-            // Stripe vrátí tentýž PaymentIntent místo nového stržení. Klíč se mění až s
-            // posunem next_billing_date (tj. po úspěšné platbě dalšího cyklu).
-            $idempotencyKey = 'sub_charge_'.$subscription->id.'_'
-                .($subscription->next_billing_date?->format('Ymd') ?? now()->format('Ymd'));
+            // Jeden klíč = jeden pokus o stržení, viz subscriptionChargeIdempotencyKey().
+            $idempotencyKey = $this->subscriptionChargeIdempotencyKey($subscription);
 
-            // Create and confirm payment intent
+            // Create and confirm payment intent.
+            // Parametry pod jedním klíčem musí být při opakování stejné (žádné now()),
+            // jinak Stripe opakovaný požadavek odmítne místo vrácení původního výsledku.
             $paymentIntent = \Stripe\PaymentIntent::create([
                 'amount' => $unitAmount,
                 'currency' => $subscriptionCurrency,
@@ -3230,7 +3245,9 @@ class StripeService
                 'metadata' => [
                     'subscription_id' => $subscription->id,
                     'subscription_number' => $subscription->subscription_number ?? '',
-                    'billing_date' => now()->toDateString(),
+                    // Datum billing cyklu, ne den pokusu.
+                    'billing_date' => $subscription->next_billing_date?->toDateString() ?? today()->toDateString(),
+                    'attempt' => (int) $subscription->payment_failure_count + 1,
                 ],
             ], [
                 'idempotency_key' => $idempotencyKey,
@@ -3429,6 +3446,25 @@ class StripeService
                 'payment_intent_id' => null,
                 'error' => $errorMessage,
                 'network_error' => true,
+            ];
+
+        } catch (\Stripe\Exception\IdempotencyException $e) {
+            // Konflikt NAŠEHO klíče (stejný klíč, jiné parametry – např. zákazník mezi
+            // opakováními téhož pokusu změnil kartu). K bance se nic neposlalo, takže to
+            // NENÍ selhání zákazníka: žádné 'unpaid', žádný mail, jen alert adminovi z cronu.
+            $errorMessage = $e->getMessage();
+
+            \Log::error('Subscription payment idempotency conflict (not marking as failed)', [
+                'subscription_id' => $subscription->id,
+                'idempotency_key' => $idempotencyKey ?? null,
+                'error' => $errorMessage,
+            ]);
+
+            return [
+                'success' => false,
+                'payment_intent_id' => null,
+                'error' => $errorMessage,
+                'idempotency_conflict' => true,
             ];
 
         } catch (\Exception $e) {

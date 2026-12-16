@@ -194,7 +194,7 @@ class ChargeMissedSubscriptionPayment extends Command
         $breakdown = \App\Helpers\SubscriptionPricing::forRecurringPayment($subscription);
         $currency = $breakdown->currency;
         $newNextBillingDate = ShipmentSchedule::getBillingDateAfterMonths($periodEnd, $frequencyMonths);
-        $idempotencyKey = 'sub_charge_'.$subscription->id.'_'.$subscription->next_billing_date->format('Ymd');
+        $idempotencyKey = $stripeService->subscriptionChargeIdempotencyKey($subscription);
 
         $this->info('💰 Ke stržení: '.number_format($breakdown->total, 2)." {$currency}");
         $this->line('      Box: '.number_format($breakdown->box, 2)." {$currency}"
@@ -232,6 +232,10 @@ class ChargeMissedSubscriptionPayment extends Command
 
                 if ($result['network_error'] ?? false) {
                     $this->warn('   Síťová chyba – spusť znovu, idempotency key ochrání před dvojím stržením.');
+                }
+
+                if ($result['idempotency_conflict'] ?? false) {
+                    $this->warn('   Klíč už Stripe zná s jinými parametry (jiná karta/částka) – zkus to po 24 h.');
                 }
 
                 return 1;
