@@ -400,7 +400,7 @@ class StockReservationService
         $missingSlots = [];
         $bags = 0;
 
-        foreach ($this->allocationService->getRequiredSlots($configuration) as $slotName => $quantity) {
+        foreach ($this->allocationService->getRequiredSlots($configuration, $slots) as $slotName => $quantity) {
             $bags += $quantity;
 
             $productId = $slots[$slotName] ?? null;

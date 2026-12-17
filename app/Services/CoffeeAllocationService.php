@@ -33,7 +33,7 @@ class CoffeeAllocationService
         // Two slots can hold the same coffee, so quantities are summed per product.
         $aggregated = [];
 
-        foreach ($this->getRequiredSlots($configuration) as $slotName => $quantity) {
+        foreach ($this->getRequiredSlots($configuration, $slots) as $slotName => $quantity) {
             $productId = $slots[$slotName] ?? null;
 
             if (empty($productId)) {
@@ -50,16 +50,20 @@ class CoffeeAllocationService
     }
 
     /**
-     * Get the coffee slots a configuration needs, independent of any shipment schedule
+     * Get the coffee slots a configuration needs
      *
      * This is the single source of truth for the allocation rules. It answers
      * "which slots and how many bags of each", e.g. an XL filter box returns
      * ['f1' => 2, 'f2' => 1, 'f3' => 1] because F1 is used twice.
      *
+     * With the month's slots (slot => product_id) the box never gets the same coffee
+     * twice when another one of the same kind is available - see avoidRepeatedCoffees().
+     *
      * @param array $configuration Subscription configuration (amount, type, isDecaf, mix)
+     * @param array $scheduleSlots Slots of the shipment schedule [slot_name => product_id], empty = slot rules only
      * @return array Array of [slot_name => quantity]
      */
-    public function getRequiredSlots(array $configuration): array
+    public function getRequiredSlots(array $configuration, array $scheduleSlots = []): array
     {
         // Cast to integers - JSON decode may return strings
         $amount = (int) ($configuration['amount'] ?? 0); // 2, 3, 4
@@ -83,7 +87,80 @@ class CoffeeAllocationService
             throw new \Exception('Invalid subscription type: ' . $type);
         }
 
+        if (!empty($scheduleSlots)) {
+            $slots = $this->avoidRepeatedCoffees($slots, $scheduleSlots);
+        }
+
         return $this->countOccurrences($slots);
+    }
+
+    /**
+     * Keep one coffee out of a box twice when the month's slots share a product
+     *
+     * One coffee is often both an espresso and a filter slot (omni roast, e.g. E1 = F1).
+     * A 2F + 1E mix would then get F1, F2, E1 = the same coffee twice; in practice the
+     * box gets another slot of the same kind with another coffee: F1, F2, E3.
+     *
+     * Each bag may move only to another filled slot of its own kind (espresso / filter,
+     * decaf stays), so the number of bags and their kinds never change. Of all such
+     * boxes the one with the most different coffees wins, then the one closest to the
+     * rule's own slots, then the one that keeps the earlier bags. A coffee still repeats
+     * when there is no other one (an XL box has only three slots per kind).
+     *
+     * @param array $slots Slot names in allocation order (e.g. ['f1', 'f2', 'e1'])
+     * @param array $scheduleSlots [slot_name => product_id]
+     * @return array Slot names (e.g. ['f1', 'f2', 'e3'])
+     */
+    private function avoidRepeatedCoffees(array $slots, array $scheduleSlots): array
+    {
+        $productOf = fn (string $slot): int => (int) ($scheduleSlots[$slot] ?? 0);
+        $slotsOfKind = [
+            'e' => ['e1', 'e2', 'e3'],
+            'f' => ['f1', 'f2', 'f3'],
+        ];
+
+        // Per bag: its own slot first, then the other filled slots of the same kind.
+        // A bag whose own slot is empty stays put, so a missing slot is still reported.
+        $candidates = [];
+        foreach ($slots as $slot) {
+            $kind = $slotsOfKind[$slot[0]] ?? null;
+
+            if ($kind === null || !$productOf($slot)) {
+                $candidates[] = [$slot];
+                continue;
+            }
+
+            $others = array_filter($kind, fn (string $other) => $other !== $slot && $productOf($other));
+            $candidates[] = array_merge([$slot], array_values($others));
+        }
+
+        // At most 3^4 boxes - try them all, in order (earlier bags vary last)
+        $boxes = [[]];
+        foreach ($candidates as $options) {
+            $next = [];
+            foreach ($boxes as $box) {
+                foreach ($options as $option) {
+                    $next[] = array_merge($box, [$option]);
+                }
+            }
+            $boxes = $next;
+        }
+
+        $best = $slots;
+        $bestScore = null;
+
+        foreach ($boxes as $box) {
+            $products = array_filter(array_map($productOf, $box));
+            $score = [count(array_unique($products)), -count(array_diff_assoc($box, $slots))];
+
+            // Strictly better only, so on a tie the earlier (closer to the rules) box stays
+            if ($bestScore === null || $score > $bestScore) {
+                $best = $box;
+                $bestScore = $score;
+            }
+        }
+
+        return $best;
     }
 
     /**
