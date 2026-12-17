@@ -102,6 +102,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/subscriptions-shipments/mark-shipped-manually', [\App\Http\Controllers\Admin\SubscriptionController::class, 'markAsShippedManually'])->name('subscriptions.mark-shipped-manually');
     Route::post('/subscriptions-shipments/recalculate-reservations', [\App\Http\Controllers\Admin\SubscriptionController::class, 'recalculateReservations'])->name('subscriptions.recalculate-reservations');
     Route::post('/subscriptions-shipments/bulk-update-dimensions', [\App\Http\Controllers\Admin\SubscriptionController::class, 'bulkUpdateShipmentDimensions'])->name('subscriptions.bulk-update-dimensions');
+
+    // Balení rozesílky (odkaz ze stránky Rozesílka): složení boxů, letáky, fáze kompletace
+    Route::get('/subscriptions-shipments/baleni', [\App\Http\Controllers\Admin\PackingController::class, 'index'])->name('subscriptions.packing');
+    Route::get('/subscriptions-shipments/baleni/{schedule}/stav', [\App\Http\Controllers\Admin\PackingController::class, 'state'])->name('subscriptions.packing.state');
+    Route::post('/subscriptions-shipments/baleni/box/{shipment}/kavy', [\App\Http\Controllers\Admin\PackingController::class, 'updateCoffees'])->name('subscriptions.packing.coffees');
+    Route::post('/subscriptions-shipments/baleni/{schedule}/faze', [\App\Http\Controllers\Admin\PackingController::class, 'updatePhase'])->name('subscriptions.packing.phase');
+    Route::post('/subscriptions-shipments/baleni/{schedule}/uzavrit', [\App\Http\Controllers\Admin\PackingController::class, 'lock'])->name('subscriptions.packing.lock');
+    Route::post('/subscriptions-shipments/baleni/{schedule}/k-dispozici', [\App\Http\Controllers\Admin\PackingController::class, 'updateAvailable'])->name('subscriptions.packing.available');
     
     // Dárky (dárkové předplatné a poukazy)
     Route::get('/gifts', [\App\Http\Controllers\Admin\GiftPurchaseController::class, 'index'])->name('gifts.index');

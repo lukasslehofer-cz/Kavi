@@ -26,11 +26,15 @@ class ShipmentSchedule extends Model
         'coffee_slot_f2',
         'coffee_slot_f3',
         'coffee_slot_d',
+        'packing_locked_at',
+        'packing_available',
     ];
 
     protected $casts = [
         'billing_date' => 'date',
         'shipment_date' => 'date',
+        'packing_locked_at' => 'datetime',
+        'packing_available' => 'array',
     ];
 
     /**

@@ -73,6 +73,14 @@ class SubscriptionShipment extends Model
     }
 
     /**
+     * Balení boxu: ruční složení káv a fáze kompletace (Rozesílka → Balení)
+     */
+    public function packing()
+    {
+        return $this->hasOne(SubscriptionShipmentPacking::class);
+    }
+
+    /**
      * Check if shipment was skipped (paused)
      */
     public function isSkipped(): bool

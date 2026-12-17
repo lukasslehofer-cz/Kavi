@@ -10,9 +10,14 @@
             <h1 class="text-3xl font-bold text-gray-900">Rozesílka {{ $targetDate->format('d.m.Y') }}</h1>
             <p class="text-gray-600 mt-1">Seznam předplatných k rozeslání</p>
         </div>
-        <a href="{{ route('admin.subscriptions.index') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
-            Všechna předplatná
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.subscriptions.packing', ['date' => $targetDate->format('Y-m-d')]) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors">
+                Balení
+            </a>
+            <a href="{{ route('admin.subscriptions.index') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors">
+                Všechna předplatná
+            </a>
+        </div>
     </div>
 
     <!-- Stats Grid -->
