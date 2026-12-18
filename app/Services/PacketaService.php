@@ -221,14 +221,14 @@ class PacketaService
 
             Log::info('Packeta API Request', [
                 'url' => $this->apiUrl,
-                'xml' => $xmlString,
+                // Heslo k API do logu nepatří, v samotném požadavku zůstává.
+                'xml' => preg_replace('#<apiPassword>.*?</apiPassword>#s', '<apiPassword>***</apiPassword>', $xmlString),
                 'is_packeta_own' => $isPacketaOwn,
                 'is_external_carrier' => !$isPacketaOwn,
                 'point_id' => $data['packeta_point_id'],
                 'country' => $data['country'] ?? 'N/A',
                 'include_phone' => $includePhone,
                 'api_password_length' => strlen($this->apiPassword),
-                'api_password_start' => substr($this->apiPassword, 0, 8) . '...',
             ]);
 
             $response = Http::withHeaders([
