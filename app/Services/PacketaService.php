@@ -210,9 +210,7 @@ class PacketaService
                 $packetAttributes->addChild('cod', number_format($data['cod'], 2, '.', ''));
             }
             
-            if (!empty($data['note'])) {
-                $packetAttributes->addChild('note', $data['note']);
-            }
+            // Poznámky (zákazníka ani interní) se do Packety záměrně nikdy neposílají.
             
             // Adult content flag (for international shipments with coffee/alcohol)
             if (!empty($data['adult_content'])) {
